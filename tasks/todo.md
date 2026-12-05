@@ -261,3 +261,21 @@
 **Files touched:** `scripts/build-mac-dmg.sh`、`scripts/run-mac.command`、`.github/workflows/macos-dmg.yml`、`docs/design.md`、`docs/acceptance.md`
 
 **Estimated scope:** Small
+
+## Task 15: 构建、下载并校验 arm64 DMG 安装包
+
+**Description:** 在 GitHub Actions 的 macOS runner 上完成 Swift 编译、资源打包、ad-hoc 签名和 DMG 校验，并下载构建产物。
+
+**Acceptance criteria:**
+- [x] Build macOS DMG 工作流成功完成。
+- [x] 本地下载 MD-Reader-0.1.0-arm64.dmg。
+- [x] 记录 DMG 大小、SHA-256 和未公证安装提示。
+
+**Verification:**
+- [x] 运行 47540777590 的全部步骤成功。
+- [x] DMG 文件约 1.3 MB，SHA-256 为 `112cdf364a3d6733be5c0d95f3036a4af01ecadf72b0c0a41acdac6500997012`。
+- [ ] 在 M1 上实际安装并启动，继续 Native 验收。
+
+**Dependencies:** Task 14
+
+**Files produced:** `build/artifacts/MD-Reader-0.1.0-arm64.dmg`

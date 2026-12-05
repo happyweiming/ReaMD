@@ -45,6 +45,7 @@
 - [x] Task 12: 实现 Native 0.1 原生源码与 M1 构建脚本
 - [ ] Task 13: 在 M1 上构建并执行 Native 0.1 实机验收
 - [x] Task 14: 配置 DMG 打包与 macOS CI 构建产物
+- [x] Task 15: 构建、下载并校验 arm64 DMG 安装包
 
 ### Checkpoint: Complete
 
