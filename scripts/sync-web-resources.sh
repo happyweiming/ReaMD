@@ -16,6 +16,10 @@ fi
 
 for package in dompurify highlight.js markdown-it markdown-it-mark markdown-it-task-lists mermaid; do
   if [[ -f "$TARGET/vendor/$package/LICENSE" ]]; then
-    mv "$TARGET/vendor/$package/LICENSE" "$TARGET/vendor/$package/LICENSE.txt"
+    case "$package" in
+      highlight.js) license_name="LICENSE-highlightjs.txt" ;;
+      *) license_name="LICENSE-$package.txt" ;;
+    esac
+    mv "$TARGET/vendor/$package/LICENSE" "$TARGET/vendor/$package/$license_name"
   fi
 done
