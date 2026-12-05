@@ -1,6 +1,5 @@
 import AppKit
 
-@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var windowController: MainWindowController?
 
@@ -12,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
-    func applicationShouldTerminateAfterLastWindowCloses(_ sender: NSApplication) -> Bool {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }
 
@@ -26,8 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    func application(_ sender: NSApplication, openFiles filenames: [String]) -> Bool {
-        windowController?.openDocuments(urls: filenames.map(URL.init(fileURLWithPath:)))
+    func application(_ sender: NSApplication, openFiles filenames: [URL]) -> Bool {
+        windowController?.openDocuments(urls: filenames)
         return true
     }
 

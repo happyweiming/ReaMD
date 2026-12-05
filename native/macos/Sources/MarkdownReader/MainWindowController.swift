@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import WebKit
 
 struct NativeDocument {
@@ -45,7 +46,7 @@ final class MainWindowController: NSWindowController {
         return view
     }()
 
-    override init() {
+    init() {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1120, height: 780),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -56,12 +57,15 @@ final class MainWindowController: NSWindowController {
         window.minSize = NSSize(width: 720, height: 480)
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
-        window.tabbingMode = .disallow
         window.center()
 
         super.init(window: window)
         embedWebView(in: window)
         loadWebApplication()
+    }
+
+    required init(coder: NSCoder) {
+        super.init(coder: coder)
     }
 
     func openDocuments(urls: [URL]) {
@@ -95,7 +99,10 @@ final class MainWindowController: NSWindowController {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
-        panel.allowedFileTypes = ["md", "markdown"]
+        panel.allowedContentTypes = [
+            UTType(importedAs: "net.daringfireball.markdown"),
+            UTType(importedAs: "public.markdown"),
+        ]
         guard panel.runModal() == .OK else { return }
         openDocuments(urls: panel.urls)
     }
