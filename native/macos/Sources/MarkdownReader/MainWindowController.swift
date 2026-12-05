@@ -1,0 +1,228 @@
+import AppKit
+import WebKit
+
+struct NativeDocument {
+    let fileName: String
+    let source: String
+    let baseURL: String
+
+    var jsonObject: [String: Any] {
+        ["fileName": fileName, "source": source, "baseURL": baseURL]
+    }
+}
+
+enum DocumentError: LocalizedError {
+    case unsupportedFile
+    case invalidEncoding
+
+    var errorDescription: String? {
+        switch self {
+        case .unsupportedFile:
+            "仅支持 .md 和 .markdown 文件"
+        case .invalidEncoding:
+            "文件无法按 UTF-8 解码"
+        }
+    }
+}
+
+@MainActor
+final class MainWindowController: NSWindowController {
+    private let assetSchemeHandler = WebAssetSchemeHandler()
+    private var pendingDocuments: [NativeDocument] = []
+    private var webReady = false
+
+    private lazy var webView: WKWebView = {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.setURLSchemeHandler(assetSchemeHandler, forURLScheme: "mdreader")
+
+        let messageHandler = WeakScriptMessageHandler(delegate: self)
+        configuration.userContentController.add(messageHandler, name: "openFiles")
+        configuration.userContentController.add(messageHandler, name: "documentChanged")
+
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.navigationDelegate = self
+        return view
+    }()
+
+    override init() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1120, height: 780),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "MD Reader"
+        window.minSize = NSSize(width: 720, height: 480)
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.tabbingMode = .disallow
+        window.center()
+
+        super.init(window: window)
+        embedWebView(in: window)
+        loadWebApplication()
+    }
+
+    func openDocuments(urls: [URL]) {
+        for url in urls {
+            do {
+                pendingDocuments.append(try loadDocument(from: url))
+            } catch {
+                presentError(error, for: url)
+            }
+        }
+        flushPendingDocuments()
+    }
+
+    func handleScriptMessage(_ message: WKScriptMessage) {
+        switch message.name {
+        case "openFiles":
+            openFiles(nil)
+        case "documentChanged":
+            guard let body = message.body as? [String: Any],
+                  let fileName = body["fileName"] as? String else { return }
+            window?.title = fileName
+        default:
+            break
+        }
+    }
+
+    @objc func openFiles(_ sender: Any?) {
+        let panel = NSOpenPanel()
+        panel.title = "打开 Markdown 文档"
+        panel.prompt = "打开"
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowedFileTypes = ["md", "markdown"]
+        guard panel.runModal() == .OK else { return }
+        openDocuments(urls: panel.urls)
+    }
+
+    @objc func closeDocument(_ sender: Any?) {
+        webView.evaluateJavaScript("window.mdReaderCloseTab()") { result, _ in
+            if let hasRemainingTabs = result as? Bool, hasRemainingTabs {
+                return
+            }
+            self.window?.close()
+        }
+    }
+
+    @objc func find(_ sender: Any?) {
+        evaluateJavaScript("window.mdReaderOpenSearch()")
+    }
+
+    @objc func findNext(_ sender: Any?) {
+        evaluateJavaScript("window.mdReaderMoveSearch(1)")
+    }
+
+    @objc func findPrevious(_ sender: Any?) {
+        evaluateJavaScript("window.mdReaderMoveSearch(-1)")
+    }
+
+    @objc func toggleSidebar(_ sender: Any?) {
+        evaluateJavaScript("window.mdReaderToggleSidebar()")
+    }
+
+    @objc func increaseFontSize(_ sender: Any?) {
+        evaluateJavaScript("window.mdReaderChangeFontSize(1)")
+    }
+
+    @objc func decreaseFontSize(_ sender: Any?) {
+        evaluateJavaScript("window.mdReaderChangeFontSize(-1)")
+    }
+
+    @objc func resetFontSize(_ sender: Any?) {
+        evaluateJavaScript("window.mdReaderResetFontSize()")
+    }
+
+    private func embedWebView(in window: NSWindow) {
+        guard let contentView = window.contentView else { return }
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(webView)
+        NSLayoutConstraint.activate([
+            webView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            webView.topAnchor.constraint(equalTo: contentView.safeAreaLayoutGuide.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+        ])
+    }
+
+    private func loadWebApplication() {
+        guard let webRoot = Bundle.main.resourceURL?.appendingPathComponent("Web")
+                ?? Bundle.module.resourceURL?.appendingPathComponent("Web") else {
+            presentError(DocumentError.unsupportedFile, for: URL(fileURLWithPath: "Web"))
+            return
+        }
+        let indexURL = webRoot.appendingPathComponent("index.html")
+        webView.loadFileURL(indexURL, allowingReadAccessTo: webRoot)
+    }
+
+    private func loadDocument(from url: URL) throws -> NativeDocument {
+        guard ["md", "markdown"].contains(url.pathExtension.lowercased()) else {
+            throw DocumentError.unsupportedFile
+        }
+
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessing {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let data = try Data(contentsOf: url)
+        guard var source = String(data: data, encoding: .utf8) else {
+            throw DocumentError.invalidEncoding
+        }
+        if source.hasPrefix("\u{FEFF}") {
+            source.removeFirst()
+        }
+
+        return NativeDocument(
+            fileName: url.lastPathComponent,
+            source: source,
+            baseURL: assetSchemeHandler.registerDocumentRoot(for: url)
+        )
+    }
+
+    private func flushPendingDocuments() {
+        guard webReady, !pendingDocuments.isEmpty else { return }
+        let documents = pendingDocuments.map(\.jsonObject)
+        pendingDocuments.removeAll()
+
+        do {
+            let data = try JSONSerialization.data(withJSONObject: documents)
+            guard let json = String(data: data, encoding: .utf8) else { return }
+            evaluateJavaScript("window.mdReaderOpenDocuments(\(json))")
+        } catch {
+            presentError(error, for: URL(fileURLWithPath: "Markdown"))
+        }
+    }
+
+    private func evaluateJavaScript(_ script: String) {
+        webView.evaluateJavaScript(script) { _, error in
+            if let error {
+                NSLog("Markdown Reader JavaScript error: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func presentError(_ error: Error, for url: URL) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "无法打开 \(url.lastPathComponent)"
+        alert.informativeText = error.localizedDescription
+        alert.addButton(withTitle: "好")
+        alert.runModal()
+    }
+}
+
+extension MainWindowController: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        webReady = true
+        webView.evaluateJavaScript("window.mdReaderNative = { platform: 'macOS' };") { _, _ in
+            self.flushPendingDocuments()
+        }
+    }
+}

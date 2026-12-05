@@ -1,0 +1,80 @@
+import AppKit
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var windowController: MainWindowController?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let controller = MainWindowController()
+        windowController = controller
+        installMenus()
+        controller.showWindow(self)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowCloses(_ sender: NSApplication) -> Bool {
+        true
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        windowController?.showWindow(self)
+        return true
+    }
+
+    func application(_ sender: NSApplication, openFile filename: String) -> Bool {
+        windowController?.openDocuments(urls: [URL(fileURLWithPath: filename)])
+        return true
+    }
+
+    func application(_ sender: NSApplication, openFiles filenames: [String]) -> Bool {
+        windowController?.openDocuments(urls: filenames.map(URL.init(fileURLWithPath:)))
+        return true
+    }
+
+    private func installMenus() {
+        guard let windowController else { return }
+        let mainMenu = NSMenu()
+        NSApplication.shared.mainMenu = mainMenu
+
+        let applicationItem = NSMenuItem()
+        mainMenu.addItem(applicationItem)
+        let applicationMenu = NSMenu()
+        applicationItem.submenu = applicationMenu
+        applicationMenu.addItem(withTitle: "关于 MD Reader", action: nil, keyEquivalent: "")
+        applicationMenu.addItem(.separator())
+        applicationMenu.addItem(withTitle: "退出 MD Reader", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+        let fileItem = NSMenuItem()
+        mainMenu.addItem(fileItem)
+        let fileMenu = NSMenu(title: "文件")
+        fileItem.submenu = fileMenu
+        fileMenu.addItem(menuItem("打开…", action: #selector(MainWindowController.openFiles(_:)), key: "o", target: windowController))
+        fileMenu.addItem(menuItem("关闭标签/窗口", action: #selector(MainWindowController.closeDocument(_:)), key: "w", target: windowController))
+
+        let editItem = NSMenuItem()
+        mainMenu.addItem(editItem)
+        let editMenu = NSMenu(title: "编辑")
+        editItem.submenu = editMenu
+        editMenu.addItem(menuItem("查找", action: #selector(MainWindowController.find(_:)), key: "f", target: windowController))
+        editMenu.addItem(menuItem("查找下一个", action: #selector(MainWindowController.findNext(_:)), key: "g", target: windowController))
+        let previous = menuItem("查找上一个", action: #selector(MainWindowController.findPrevious(_:)), key: "g", target: windowController)
+        previous.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(previous)
+
+        let viewItem = NSMenuItem()
+        mainMenu.addItem(viewItem)
+        let viewMenu = NSMenu(title: "显示")
+        viewItem.submenu = viewMenu
+        viewMenu.addItem(menuItem("切换目录", action: #selector(MainWindowController.toggleSidebar(_:)), key: "b", target: windowController))
+        viewMenu.addItem(menuItem("放大正文", action: #selector(MainWindowController.increaseFontSize(_:)), key: "+", target: windowController))
+        viewMenu.addItem(menuItem("缩小正文", action: #selector(MainWindowController.decreaseFontSize(_:)), key: "-", target: windowController))
+        viewMenu.addItem(menuItem("恢复默认字号", action: #selector(MainWindowController.resetFontSize(_:)), key: "0", target: windowController))
+    }
+
+    private func menuItem(_ title: String, action: Selector, key: String, target: MainWindowController) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.keyEquivalentModifierMask = .command
+        item.target = target
+        return item
+    }
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" role="img" aria-labelledby="title description">
+  <title id="title">Markdown 本地渲染管线</title>
+  <desc id="description">文件经过解析、安全清理后生成目录和正文，图表按需渲染。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8" fill="#7a827b"/></marker>
+  </defs>
+  <rect width="720" height="180" rx="12" fill="#f3f5f2"/>
+  <g font-family="-apple-system,BlinkMacSystemFont,PingFang SC,sans-serif" font-size="16" text-anchor="middle">
+    <g fill="#ffffff" stroke="#c8cec7">
+      <rect x="36" y="58" width="132" height="64" rx="8"/>
+      <rect x="216" y="58" width="132" height="64" rx="8"/>
+      <rect x="396" y="58" width="132" height="64" rx="8"/>
+      <rect x="576" y="58" width="108" height="64" rx="8"/>
+    </g>
+    <g fill="#343934">
+      <text x="102" y="96">读取文件</text>
+      <text x="282" y="96">解析与清理</text>
+      <text x="462" y="96">生成目录</text>
+      <text x="630" y="96">只读展示</text>
+    </g>
+    <g stroke="#7a827b" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M172 90h32"/><path d="M352 90h32"/><path d="M532 90h32"/>
+    </g>
+    <text x="360" y="150" fill="#727a72" font-size="13">所有内容保留在本地 · 不修改原文件</text>
+  </g>
+</svg>

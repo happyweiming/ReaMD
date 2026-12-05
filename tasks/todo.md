@@ -1,0 +1,263 @@
+# Markdown Reader Web 0.1 Tasks
+
+## Task 1: 固定依赖并搭建静态阅读器外壳
+
+**Description:** 下载固定版本的本地依赖，建立具有工具栏、标签区、目录和正文区的静态页面。
+
+**Acceptance criteria:**
+- [x] 页面通过 Python 静态服务打开，无构建步骤和运行时 CDN。
+- [x] 页面具有完整空状态、可访问控件和 CSP。
+
+**Verification:**
+- [x] 浏览器检查页面、可访问控件和本地资源；控制台检查留待最终验收。
+- [x] 记录依赖版本、来源、许可和校验值。
+
+**Dependencies:** None
+
+**Files likely touched:** `web/index.html`、`web/src/styles.css`、`web/vendor/THIRD_PARTY.md`
+
+**Estimated scope:** Medium
+
+## Task 2: 打开示例和本地文件并管理多标签
+
+**Description:** 加入三个内置样例、UTF-8 文件读取、拖放和单正文区的标签状态管理。
+
+**Acceptance criteria:**
+- [x] 示例和本地文件以独立标签打开，非法文件有错误提示。
+- [x] 切换/关闭标签及滚动状态符合 W-02、W-08。
+
+**Verification:**
+- [x] 浏览器实际打开、拖放、切换和关闭文件。
+
+**Dependencies:** Task 1
+
+**Files likely touched:** `web/src/documents.js`、`web/src/samples.js`、`web/src/main.js`、`web/samples/diagram.svg`
+
+**Estimated scope:** Medium
+
+## Task 3: 渲染 Markdown、清理 HTML 并生成目录
+
+**Description:** 接入 Markdown 解析、GFM、文字颜色、高亮、受限 URL 和标题目录。
+
+**Acceptance criteria:**
+- [x] W-03、W-04、W-07 的渲染与安全场景通过。
+- [x] 中文、重复和跳级标题均有正确目录及唯一锚点。
+
+**Verification:**
+- [x] 浏览器检查 DOM、目录跳转和安全样例。
+
+**Dependencies:** Task 2
+
+**Files likely touched:** `web/src/renderer.js`、`web/src/main.js`、`web/src/styles.css`
+
+**Estimated scope:** Medium
+
+## Task 4: 实现当前文档搜索及状态恢复
+
+**Description:** 实现正文文本匹配、结果遍历、ARIA 状态和每标签独立搜索状态。
+
+**Acceptance criteria:**
+- [x] 中文/英文搜索、循环遍历、清空和标签恢复符合 W-05。
+- [x] 搜索不修改 SVG、脚本或样式节点。
+
+**Verification:**
+- [x] 浏览器验证匹配计数、结果导航和标签切换。
+
+**Dependencies:** Task 3
+
+**Files likely touched:** `web/src/search.js`、`web/src/main.js`、`web/src/styles.css`
+
+**Estimated scope:** Medium
+
+## Task 5: 按需渲染流程图和代码高亮
+
+**Description:** 本地动态加载 Pele 与 highlight.js，支持流程图、代码和 diff，并处理加载错误和竞态。
+
+**Acceptance criteria:**
+- [x] W-06 的图表、错误和不支持类型场景通过。
+- [x] 普通文档不加载增强库，过期结果不写回。
+
+**Verification:**
+- [x] 浏览器检查网络、SVG、代码高亮和快速标签切换。
+
+**Dependencies:** Task 3
+
+**Files likely touched:** `web/src/enhancements.js`、`web/src/main.js`、`web/src/styles.css`
+
+**Estimated scope:** Medium
+
+## Task 6: 完成主题、响应式、可访问性和全量验收
+
+**Description:** 完善主题、窄屏目录、键盘操作和空/错误状态，执行全部 Web 验收。
+
+**Acceptance criteria:**
+- [ ] W-01 至 W-10 全部有实际验证结果。
+- [x] 320/768/1024/1440px 无页面级横向溢出，控制台无错误。
+
+**Verification:**
+- [x] 浏览器截图、DOM、控制台、网络及交互检查。
+- [x] 更新验收结果并提供局域网地址。
+
+**Dependencies:** Tasks 4 and 5
+
+**Files likely touched:** `web/index.html`、`web/src/main.js`、`web/src/styles.css`、`docs/acceptance.md`
+
+**Estimated scope:** Medium
+
+## Task 7: 改造现代 Chrome 风格标签栏
+
+**Description:** 使用纯 CSS 实现现代 Chrome 式圆角当前标签、底部外扩连接和后台标签悬停，补充文档图标与打开新标签按钮。
+
+**Acceptance criteria:**
+- [x] 深浅色下当前标签与正文连接，`+` 紧跟最后一个标签。
+- [x] 320/1440px 无控件重叠，标题截断与横向滚动正常。
+- [x] 文件选择、标签关闭和方向键行为无回归。
+
+**Verification:**
+- [x] 改前/改后及深浅色截图检查，headless 控制台 0 消息。
+- [x] 实际点击 `+` 并使用方向键切换标签。
+- [x] 新增 W-11 验收记录。
+
+**Dependencies:** Task 6 的自动化部分
+
+**Files touched:** `web/index.html`、`web/src/main.js`、`web/src/styles.css`、`docs/acceptance.md`
+
+**Estimated scope:** Medium
+
+## Task 8: 合并为单排极简标签栏并提供浮动搜索
+
+**Description:** 移除标题栏品牌、常驻搜索、打开文件、主题和目录控件，将标签合并到唯一标题行；搜索改为按需浮层，其他入口移至状态栏和快捷键。
+
+**Acceptance criteria:**
+- [x] 顶部只有标签与 `+`，不再有两行工具栏。
+- [x] Cmd/Ctrl+F 打开浮动搜索，Escape 关闭并清除高亮。
+- [x] 目录、主题、打开文件和标签键盘行为保持可用。
+
+**Verification:**
+- [x] 浅色、深色、320px 和 1440px 截图检查，控制台 0 消息。
+- [x] 实际验证搜索快捷键、Escape、状态栏搜索和 Cmd/Ctrl+B。
+- [x] 新增 W-12 验收记录并清理旧 CSS/JS 引用。
+
+**Dependencies:** Task 7
+
+**Files touched:** `web/index.html`、`web/src/main.js`、`web/src/styles.css`、`docs/acceptance.md`
+
+**Estimated scope:** Medium
+
+## Task 9: 实现目录选中态与滚动跟随
+
+**Description:** 为目录增加当前标题状态、点击选中、正文滚动跟随、标签状态恢复和必要的目录自动滚动，并补充无障碍语义。
+
+**Acceptance criteria:**
+- [x] 任意时刻至多一个目录项使用 `aria-current="location"`。
+- [x] 点击和手动滚动均更新选中态，切换标签后恢复。
+- [x] 目录仅在当前项超出可视区域时自动跟随，不强制反复居中。
+
+**Verification:**
+- [x] headless DOM 检查唯一当前项，控制台 0 消息。
+- [x] 实际点击目录、滚动正文、切换标签并截图检查。
+- [x] 更新设计文档并新增 W-13 验收记录。
+
+**Dependencies:** Task 8
+
+**Files touched:** `web/src/documents.js`、`web/src/renderer.js`、`web/src/main.js`、`web/src/styles.css`、`docs/design.md`、`docs/acceptance.md`
+
+**Estimated scope:** Medium
+
+## Task 10: 调研并替换为官方 Mermaid.js 视觉方案
+
+**Description:** 对照 Pele/Obsidian、官方 Mermaid.js 和阅读器预览实践，将默认图表引擎替换为官方 Mermaid.js 11.12.0，并实现与正文一致的低饱和主题。
+
+**Acceptance criteria:**
+- [x] 流程图使用官方布局、曲线、圆角和低饱和配色，文字完整可读。
+- [x] 深浅色重新渲染均正常，错误语法保留原文。
+- [x] `securityLevel: "strict"`，SVG 与 foreignObject/XHTML 均经过清理，普通文档不加载图表库。
+
+**Verification:**
+- [x] 改前/改后及深浅色截图检查，标签 DOM 与控制台检查。
+- [x] 验证错误语法、官方 SVG 和 `foreignobject` 集成点。
+- [x] 更新设计、依赖和 W-14 验收记录，移除未使用的 Pele 资源。
+
+**Dependencies:** Task 9
+
+**Files touched:** `web/src/enhancements.js`、`web/src/main.js`、`web/src/styles.css`、`web/src/samples.js`、`web/vendor/mermaid/*`、`web/vendor/THIRD_PARTY.md`、`docs/design.md`、`docs/acceptance.md`
+
+**Estimated scope:** Medium
+
+## Task 11: 落地 P0/P1/P2 阅读体验增强
+
+**Description:** 完成对比度和排版优化、Mermaid 放大交互、字号/行宽/主题偏好、米黄主题、圆角统一及长文验收样例。
+
+**Acceptance criteria:**
+- [x] P0：颜色、正文层级、链接、代码和表格达到已确认改进目标。
+- [x] P1：Mermaid 可缩放/拖动/适应窗口，字号和行宽可调且偏好可恢复。
+- [x] P2：米黄主题、关键圆角和中英文长文样例完整可用。
+- [x] W-15 与既有功能回归通过，控制台无错误。
+
+**Verification:**
+- [x] 计算语义颜色对比度并检查三种主题截图。
+- [x] 实际测试图表放大键盘/指针操作、字号快捷键和偏好刷新恢复。
+- [x] 检查长文、复杂图表、窄屏和既有 W-01 至 W-14 核心流程。
+
+**Dependencies:** Task 10
+
+**Files likely touched:** `web/index.html`、`web/src/main.js`、`web/src/enhancements.js`、`web/src/styles.css`、`web/src/samples.js`、`docs/acceptance.md`
+
+**Estimated scope:** Medium
+
+## Task 12: 实现 Native 0.1 原生源码与 M1 构建脚本
+
+**Description:** 使用 SwiftPM/AppKit 实现原生窗口、文件读取、菜单、沙盒图片访问和 Web 桥接，并提供 arm64 一键构建打包脚本。
+
+**Acceptance criteria:**
+- [x] 原生与 Web 桥接契约完整，复用现有标签和阅读状态。
+- [x] 支持文件面板、Finder 打开、UTF-8/BOM、菜单快捷键和只读权限。
+- [x] 相对图片经过目录归属与符号链接检查，构建脚本生成 arm64 .app。
+
+**Verification:**
+- [x] plist、桥接符号、资源一致性、CSP 和 shell 语法检查通过。
+- [x] 现有 Web 渲染回归无重复 ID、无控制台错误。
+- [ ] 在 M1 上编译并运行（Task 13）。
+
+**Dependencies:** Task 11
+
+**Files touched:** `native/macos/**`、`scripts/*`、`web/index.html`、`web/src/documents.js`、`web/src/main.js`、`web/src/renderer.js`、`docs/native-bridge.md`
+
+**Estimated scope:** Medium
+
+## Task 13: 在 M1 上构建并执行 Native 0.1 实机验收
+
+**Description:** 由用户在 M1 上运行一键构建脚本，验证原生文件、渲染、交互、权限、性能与安装行为。
+
+**Acceptance criteria:**
+- [ ] `scripts/run-mac.command` 成功生成并启动 arm64 应用。
+- [ ] N-01 至 N-06 全部有实机结果。
+- [ ] 记录 Release 内存基线并处理阻塞问题。
+
+**Verification:**
+- [ ] 构建日志无编译或签名错误。
+- [ ] 原生文件和相对图片可用，无越权访问。
+- [ ] 原生快捷键和 WebKit 渲染与 Web 验收版一致。
+
+**Dependencies:** Task 12
+
+**Files likely touched:** 依据 M1 构建结果决定。
+
+## Task 14: 配置 DMG 打包与 macOS CI 构建产物
+
+**Description:** 增加可复用的 DMG 打包脚本和 GitHub Actions macOS 工作流，自动编译 arm64、生成并校验 DMG、上传构建产物。
+
+**Acceptance criteria:**
+- [x] 打包脚本生成包含应用和 Applications 快捷方式的 arm64 DMG。
+- [x] CI 支持手动和标签触发，并上传 MD-Reader-macOS-arm64。
+- [x] 文档说明下载、安装及未公证提示。
+
+**Verification:**
+- [x] Shell 与 YAML 语法检查通过。
+- [ ] 在 macOS CI 上实际生成并下载 DMG（依赖用户上传仓库后运行）。
+
+**Dependencies:** Task 12
+
+**Files touched:** `scripts/build-mac-dmg.sh`、`scripts/run-mac.command`、`.github/workflows/macos-dmg.yml`、`docs/design.md`、`docs/acceptance.md`
+
+**Estimated scope:** Small

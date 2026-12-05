@@ -1,0 +1,66 @@
+# Native 0.1 桥接契约
+
+## 原则
+
+- 原生层只负责窗口、文件、权限和菜单；Web 层继续负责渲染与阅读状态。
+- 文档内容只通过本地 JavaScript 调用传递，不启动 HTTP 服务。
+- 文件读取失败与编码失败都由原生层显示错误，不向 Web 层注入空白文档。
+- 相对图片只能访问对应文档所在目录；路径穿越、越权符号链接和远程图片必须拒绝。
+
+## 原生调用 Web
+
+### `window.mdReaderOpenDocuments(documents)`
+
+打开一组本地文档，最后一个文档成为活动标签。
+
+```js
+[
+  {
+    fileName: "README.md",
+    source: "# Title",
+    baseURL: "mdreader://<document-root-id>/"
+  }
+]
+```
+
+- `fileName`：仅用于显示，不作为文件系统路径使用。
+- `source`：已由原生层按 UTF-8 解码的文本，可能为空字符串。
+- `baseURL`：由原生层注册的资源根 URL；Web 预览时为 `null`。
+- 返回：`undefined`。读取错误在调用前由原生层处理。
+
+### 菜单函数
+
+| 函数 | 返回 | 用途 |
+|---|---|---|
+| `window.mdReaderOpenSearch()` | `undefined` | 显示并聚焦查找栏 |
+| `window.mdReaderMoveSearch(delta)` | `undefined` | `1` 下一个，`-1` 上一个 |
+| `window.mdReaderToggleSidebar()` | `undefined` | 切换目录 |
+| `window.mdReaderChangeFontSize(delta)` | `undefined` | 字号增减 1px，限制在 15–24px |
+| `window.mdReaderResetFontSize()` | `undefined` | 恢复 16px |
+| `window.mdReaderCloseTab()` | `boolean` | 关闭活动标签；返回关闭后是否仍有标签 |
+
+## Web 调用原生
+
+### `openFiles`
+
+`window.webkit.messageHandlers.openFiles.postMessage({})`
+
+请求原生 `NSOpenPanel`。无参数；没有取消或失败回调，取消选择不产生新标签。
+
+### `documentChanged`
+
+```js
+window.webkit.messageHandlers.documentChanged.postMessage({
+  fileName: "README.md"
+})
+```
+
+当前标签变化时更新原生窗口标题。空文档使用 `MD Reader`。
+
+## 原生标记
+
+原生导航完成后设置 `window.mdReaderNative = { platform: "macOS" }`。存在该标记时，`+` 按钮走原生文件面板；否则继续使用浏览器文件选择器。
+
+## 图片 URL
+
+原生文档的相对图片通过 `new URL(relativePath, baseURL)` 解析。仅允许目标 URL 与当前 `baseURL` 同根。原生 scheme handler 再执行标准化、符号链接解析和目录归属检查。

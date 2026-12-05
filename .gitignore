@@ -1,0 +1,7 @@
+build/
+native/macos/.build/
+native/macos/Sources/MarkdownReader/Resources/Web/
+.DS_Store
+node_modules/
+.env
+.env.*

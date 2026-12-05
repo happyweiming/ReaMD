@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: mdreader:; font-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <title>MD Reader · 只读 Markdown</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script defer src="./vendor/markdown-it/markdown-it.min.js"></script>
+    <script defer src="./vendor/markdown-it-mark/markdown-it-mark.min.js"></script>
+    <script defer src="./vendor/markdown-it-task-lists/markdown-it-task-lists.min.js"></script>
+    <script defer src="./vendor/dompurify/purify.min.js"></script>
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="titlebar">
+        <div id="tab-list" class="tab-list" role="tablist" aria-label="打开的文档"></div>
+        <button id="new-tab-button" class="new-tab-button" type="button" aria-label="打开新文档标签" title="打开新文档标签">+</button>
+      </header>
+
+      <div class="workspace">
+        <aside id="sidebar" class="sidebar" aria-label="文档导航">
+          <section class="outline-section">
+            <div class="section-heading">
+              <h2>目录</h2>
+              <span id="heading-count" class="section-count">0</span>
+            </div>
+            <nav id="outline" class="outline" aria-label="当前文档目录">
+              <p class="sidebar-empty">打开文档后显示标题</p>
+            </nav>
+          </section>
+          <section class="samples-section">
+            <div class="section-heading"><h2>验收样例</h2></div>
+            <div id="sample-list" class="sample-list"></div>
+            <p class="samples-note">本地处理 · 不修改原文件</p>
+          </section>
+        </aside>
+
+        <div class="reader-pane">
+          <section id="find-bar" class="find-bar" role="search" aria-label="文档内查找" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
+            <input id="search-input" type="search" aria-label="搜索当前文档" placeholder="查找" autocomplete="off" />
+            <span id="search-summary" class="search-summary" role="status" aria-live="polite"></span>
+            <button id="search-previous" class="icon-button" type="button" aria-label="上一个搜索结果" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5" /></svg>
+            </button>
+            <button id="search-next" class="icon-button" type="button" aria-label="下一个搜索结果" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg>
+            </button>
+            <button id="search-close" class="icon-button" type="button" aria-label="关闭查找栏">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
+            </button>
+          </section>
+          <main id="reader-scroll" class="reader-scroll" tabindex="-1">
+            <article id="document-content" class="markdown-body" role="tabpanel" aria-label="Markdown 正文">
+              <section class="empty-state">
+                <span class="empty-mark" aria-hidden="true">M↓</span>
+                <h1>安静地阅读 Markdown</h1>
+                <p>打开一个本地文件，或从左侧选择验收样例。</p>
+                <div class="empty-details">
+                  <span>目录导航</span><span>关键词搜索</span><span>Mermaid</span><span>多标签</span>
+                </div>
+              </section>
+            </article>
+          </main>
+        </div>
+      </div>
+
+      <footer class="statusbar">
+        <span id="document-status">未打开文档</span>
+        <div class="statusbar-right">
+          <button id="sidebar-toggle" class="status-action" type="button" aria-label="收起目录" aria-expanded="true" title="切换目录（⌘/Ctrl+B）">目录</button>
+          <button id="search-button" class="status-action" type="button" title="搜索当前文档（⌘/Ctrl+F）">搜索</button>
+          <button id="font-size-button" class="status-action" type="button" title="恢复默认正文字号（⌘/Ctrl+0）">字号 16</button>
+          <button id="width-button" class="status-action" type="button" title="切换紧凑/舒适行宽">舒适行宽</button>
+          <button id="theme-button" class="status-action" type="button" aria-label="切换主题" title="切换主题">系统主题</button>
+          <span class="read-only-status"><span class="status-dot" aria-hidden="true"></span>只读</span>
+        </div>
+      </footer>
+    </div>
+
+    <dialog id="diagram-dialog" class="diagram-dialog" aria-label="放大 Mermaid 图表">
+      <div class="diagram-dialog-toolbar">
+        <span class="diagram-dialog-title">Mermaid 图表</span>
+        <div class="diagram-dialog-actions">
+          <button id="diagram-zoom-out" class="status-action" type="button" aria-label="缩小图表">−</button>
+          <button id="diagram-zoom-reset" class="status-action" type="button" aria-label="恢复图表原始大小">100%</button>
+          <button id="diagram-zoom-in" class="status-action" type="button" aria-label="放大图表">+</button>
+          <button id="diagram-zoom-fit" class="status-action" type="button" aria-label="图表适应窗口">适应</button>
+          <button id="diagram-dialog-close" class="icon-button" type="button" aria-label="关闭放大图表">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
+          </button>
+        </div>
+      </div>
+      <div id="diagram-viewport" class="diagram-viewport" tabindex="0" aria-label="图表缩放与拖动区域">
+        <div id="diagram-canvas" class="diagram-canvas"></div>
+      </div>
+    </dialog>
+
+    <input id="file-input" type="file" accept=".md,.markdown,text/markdown" multiple hidden />
+    <div id="drop-overlay" class="drop-overlay" hidden>
+      <div class="drop-message"><strong>松开以打开 Markdown</strong><span>文件仅在此浏览器标签中读取</span></div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>

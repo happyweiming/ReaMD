@@ -1,0 +1,42 @@
+#!/bin/bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+CONFIG="${CONFIG:-release}"
+VERSION="${VERSION:-0.1.0}"
+
+if [[ "$CONFIG" != "debug" && "$CONFIG" != "release" ]]; then
+  echo "CONFIG 必须是 debug 或 release" >&2
+  exit 1
+fi
+
+for tool in swift codesign hdiutil; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "缺少工具：$tool。请在 macOS 上安装 Xcode 或 Command Line Tools。" >&2
+    exit 1
+  fi
+done
+
+"$ROOT/scripts/sync-web-resources.sh"
+cd "$ROOT/native/macos"
+BIN_DIR="$(swift build -c "$CONFIG" --arch arm64 --show-bin-path)"
+
+APP="$ROOT/build/MarkdownReader.app"
+CONTENTS="$APP/Contents"
+DMG_ROOT="$ROOT/build/dmg-root"
+DMG_PATH="$ROOT/build/MD-Reader-$VERSION-arm64.dmg"
+
+rm -rf "$APP" "$DMG_ROOT"
+rm -f "$DMG_PATH"
+mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$DMG_ROOT"
+cp "$BIN_DIR/MarkdownReader" "$CONTENTS/MacOS/MarkdownReader"
+cp "$ROOT/native/macos/Resources/Info.plist" "$CONTENTS/Info.plist"
+cp -R "$ROOT/native/macos/Sources/MarkdownReader/Resources/Web/" "$CONTENTS/Resources/Web/"
+codesign --force --sign - --entitlements "$ROOT/native/macos/Resources/Entitlements.plist" "$APP"
+
+cp -R "$APP" "$DMG_ROOT/MarkdownReader.app"
+ln -s /Applications "$DMG_ROOT/Applications"
+hdiutil create -volname "MD Reader" -srcfolder "$DMG_ROOT" -ov -format UDZO "$DMG_PATH"
+hdiutil verify "$DMG_PATH"
+
+echo "DMG 已生成：$DMG_PATH"
