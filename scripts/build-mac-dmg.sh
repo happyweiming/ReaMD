@@ -19,6 +19,7 @@ done
 
 "$ROOT/scripts/sync-web-resources.sh"
 cd "$ROOT/native/macos"
+swift build -c "$CONFIG" --arch arm64 --build-system native
 BIN_DIR="$(swift build -c "$CONFIG" --arch arm64 --build-system native --show-bin-path)"
 find "$BIN_DIR" -maxdepth 2 -name 'MarkdownReader*' -print
 
