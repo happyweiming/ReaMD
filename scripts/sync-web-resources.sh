@@ -13,3 +13,9 @@ else
   mkdir -p "$(dirname "$TARGET")"
   cp -R "$SOURCE" "$TARGET"
 fi
+
+for package in dompurify highlight.js markdown-it markdown-it-mark markdown-it-task-lists mermaid; do
+  if [[ -f "$TARGET/vendor/$package/LICENSE" ]]; then
+    mv "$TARGET/vendor/$package/LICENSE" "$TARGET/vendor/$package/LICENSE.txt"
+  fi
+done
