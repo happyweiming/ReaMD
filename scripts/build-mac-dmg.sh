@@ -20,6 +20,7 @@ done
 "$ROOT/scripts/sync-web-resources.sh"
 cd "$ROOT/native/macos"
 BIN_DIR="$(swift build -c "$CONFIG" --arch arm64 --show-bin-path)"
+find "$BIN_DIR" -maxdepth 2 -name 'MarkdownReader*' -print
 
 APP="$ROOT/build/MarkdownReader.app"
 CONTENTS="$APP/Contents"
