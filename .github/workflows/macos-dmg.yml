@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-dmg:
-    runs-on: macos-14
+    runs-on: macos-latest
     env:
       VERSION: 0.1.0
     steps:
