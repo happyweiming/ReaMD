@@ -1,5 +1,6 @@
 import AppKit
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var windowController: MainWindowController?
 
@@ -25,8 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    func application(_ sender: NSApplication, openFiles filenames: [URL]) -> Bool {
-        windowController?.openDocuments(urls: filenames)
+    func application(_ sender: NSApplication, openFiles filenames: [String]) -> Bool {
+        windowController?.openDocuments(urls: filenames.map(URL.init(fileURLWithPath:)))
         return true
     }
 
