@@ -142,6 +142,7 @@ final class MainWindowController: NSWindowController {
             loadingDocumentIDs.remove(documentID)
         }
         flushPendingDocuments()
+        NSLog("Markdown Reader document batch complete; documents=\(openedDocuments.count), roots=\(assetSchemeHandler.documentRootCount), references=\(assetSchemeHandler.documentReferenceCount), scopes=\(securityScopes.count)")
     }
 
     private func readMarkdown(from url: URL) async throws -> String {
@@ -390,6 +391,7 @@ final class MainWindowController: NSWindowController {
     }
 
     private func restoreWebApplication() {
+        NSLog("Markdown Reader restoring documents: \(openedDocuments.count)")
         for document in openedDocuments.values {
             upsertPendingDocument(document)
         }
@@ -397,6 +399,7 @@ final class MainWindowController: NSWindowController {
     }
 
     private func presentLoadingError(_ message: String) {
+        NSLog("Markdown Reader loading error: \(message)")
         guard let window else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning

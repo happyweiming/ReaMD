@@ -94,6 +94,11 @@ jobs:
             <text x="320" y="100" text-anchor="middle" font-size="28" fill="#246bda">相对路径图片已加载</text>
           </svg>
           EOF
+          cat > build/test-docs/second.md <<'EOF'
+          # 第二个文档
+
+          用于验证同目录资源共享、重复打开去重和关闭后的引用释放。
+          EOF
           open -a "$PWD/build/MarkdownReader.app" "$PWD/build/test-docs/welcome.md"
           sleep 3
           osascript -e "tell application \"MarkdownReader\" to open POSIX file \"$PWD/build/test-docs/welcome.md\""
@@ -111,6 +116,30 @@ jobs:
             exit 1
           fi
           awk '/Markdown Reader opening folder/ { folder = 1 } folder && /Markdown Reader resource error:/ { print; failed = 1 } END { exit failed ? 1 : 0 }' build/app-output.log
+          grep -F 'documents=2, roots=1, references=2, scopes=3' build/app-output.log
+
+      - name: Verify WebContent recovery and resource release
+        run: |
+          WEB_CONTENT_PID=$(pgrep -n -f 'com.apple.WebKit.WebContent')
+          kill -9 "$WEB_CONTENT_PID"
+          sleep 8
+          grep -F 'Markdown Reader restoring documents: 2' build/app-output.log
+          test "$(grep -c 'Markdown Reader web application ready' build/app-output.log)" -ge 2
+          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "w" using command down'
+          sleep 2
+          grep -F 'roots=1, references=1, scopes=2' build/app-output.log
+          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "w" using command down'
+          sleep 2
+          grep -F 'roots=0, references=0, scopes=0' build/app-output.log
+
+      - name: Verify document size limit
+        run: |
+          dd if=/dev/zero of=build/test-docs/oversize.md bs=1m count=21 >/dev/null 2>&1
+          open -a "$PWD/build/MarkdownReader.app" "$PWD/build/test-docs/oversize.md"
+          sleep 4
+          grep -F 'Markdown Reader error opening document:' build/app-output.log
+          grep -F 'documents=0, roots=0, references=0, scopes=0' build/app-output.log
+          osascript -e 'tell application "System Events" to key code 36' || true
 
       - name: Verify cold document launch from DMG
         run: |
