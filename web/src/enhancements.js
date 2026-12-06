@@ -108,6 +108,81 @@ function mermaidConfig() {
   };
 }
 
+const DIAGRAM_STYLE_PROPERTIES = new Set([
+  "fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin",
+  "opacity", "color", "font-family", "font-size", "font-weight", "font-style",
+  "text-anchor", "dominant-baseline", "visibility", "display", "marker-end", "marker-start",
+  "marker-width", "marker-height", "refx", "refy", "orient", "overflow", "vector-effect",
+  "paint-order", "rx", "ry", "letter-spacing", "line-height", "white-space", "text-align",
+  "max-width", "min-width", "width", "height", "padding", "margin", "background-color",
+]);
+
+function isSafeDiagramStyleValue(value) {
+  const normalized = value.replace(/\s/g, "").toLocaleLowerCase();
+  if (normalized.includes("url(") && !/^url\(["']?#[^)"']+["']?\)$/.test(normalized)) {
+    return false;
+  }
+  return !/(expression|javascript:|@import|behavior:|-moz-binding|var\()/.test(normalized);
+}
+
+function sanitizeDiagramStyles(fragment, rootId) {
+  for (const style of fragment.querySelectorAll("style")) {
+    if (!rootId) {
+      style.remove();
+      continue;
+    }
+    const inspectionDocument = document.implementation.createHTMLDocument("");
+    const inspectionStyle = inspectionDocument.createElement("style");
+    inspectionStyle.textContent = style.textContent;
+    inspectionDocument.head.append(inspectionStyle);
+    const sheet = inspectionStyle.sheet;
+    if (!sheet) {
+      style.remove();
+      continue;
+    }
+
+    const safeRules = [];
+    for (const rule of sheet.cssRules) {
+      if (rule.type !== CSSRule.STYLE_RULE) continue;
+      const selectors = rule.selectorText.split(",");
+      if (!selectors.every((selector) => selector.includes(`#${rootId}`))) continue;
+      const declarations = [];
+      for (const property of rule.style) {
+        const value = rule.style.getPropertyValue(property);
+        if (DIAGRAM_STYLE_PROPERTIES.has(property) && isSafeDiagramStyleValue(value)) {
+          declarations.push(`${property}:${value}`);
+        }
+      }
+      if (declarations.length > 0) {
+        safeRules.push(`${rule.selectorText}{${declarations.join(";")}}`);
+      }
+    }
+    if (safeRules.length === 0) {
+      style.remove();
+    } else {
+      style.textContent = safeRules.join("\n");
+    }
+  }
+}
+
+function sanitizeDiagramStyleAttributes(fragment) {
+  for (const element of fragment.querySelectorAll("[style]")) {
+    const declarations = [];
+    for (const property of element.style) {
+      const value = element.style.getPropertyValue(property);
+      if (DIAGRAM_STYLE_PROPERTIES.has(property) && isSafeDiagramStyleValue(value)) {
+        declarations.push(`${property}:${value}`);
+      }
+    }
+    const serialized = declarations.join(";");
+    if (serialized) {
+      element.setAttribute("style", serialized);
+    } else {
+      element.removeAttribute("style");
+    }
+  }
+}
+
 function sanitizeDiagramSvg(svg) {
   const fragment = window.DOMPurify.sanitize(svg, {
     USE_PROFILES: { html: true, svg: true, svgFilters: true },
@@ -117,6 +192,8 @@ function sanitizeDiagramSvg(svg) {
     RETURN_DOM_FRAGMENT: true,
   });
   const svgElement = fragment.querySelector("svg");
+  sanitizeDiagramStyles(fragment, svgElement?.id ?? "");
+  sanitizeDiagramStyleAttributes(fragment);
   svgElement?.classList.add("mermaid-svg");
   for (const image of fragment.querySelectorAll("image")) {
     image.remove();

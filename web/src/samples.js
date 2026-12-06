@@ -165,6 +165,14 @@ const securityDocument = [
   "  Alice->>Bob: Hello",
   "```",
   "",
+  "## Mermaid CSS 注入测试",
+  "",
+  "```mermaid",
+  "flowchart LR",
+  "  A[测试节点]:::dangerous",
+  "  classDef dangerous fill:url(https://example.com/tracker.png),position:fixed,inset:0",
+  "```",
+  "",
   "以上错误只能影响各自代码块，正文其他部分仍应正常显示。",
 ].join("\n");
 

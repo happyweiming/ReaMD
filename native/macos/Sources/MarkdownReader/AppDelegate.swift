@@ -26,9 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    func application(_ sender: NSApplication, openFiles filenames: [String]) -> Bool {
+    func application(_ sender: NSApplication, openFiles filenames: [String]) {
         windowController?.openDocuments(urls: filenames.map(URL.init(fileURLWithPath:)))
-        return true
     }
 
     private func installMenus() {
@@ -49,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fileMenu = NSMenu(title: "文件")
         fileItem.submenu = fileMenu
         fileMenu.addItem(menuItem("打开…", action: #selector(MainWindowController.openFiles(_:)), key: "o", target: windowController))
+        fileMenu.addItem(menuItem("打开文件夹…", action: #selector(MainWindowController.openFolder(_:)), key: "", target: windowController))
         fileMenu.addItem(menuItem("关闭标签/窗口", action: #selector(MainWindowController.closeDocument(_:)), key: "w", target: windowController))
 
         let editItem = NSMenuItem()

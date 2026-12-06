@@ -15,6 +15,7 @@ struct NativeDocument {
 enum DocumentError: LocalizedError {
     case unsupportedFile
     case invalidEncoding
+    case noMarkdownFiles
 
     var errorDescription: String? {
         switch self {
@@ -22,6 +23,8 @@ enum DocumentError: LocalizedError {
             "仅支持 .md 和 .markdown 文件"
         case .invalidEncoding:
             "文件无法按 UTF-8 解码"
+        case .noMarkdownFiles:
+            "所选文件夹中没有 Markdown 文件"
         }
     }
 }
@@ -30,6 +33,7 @@ enum DocumentError: LocalizedError {
 final class MainWindowController: NSWindowController {
     private let assetSchemeHandler = WebAssetSchemeHandler()
     private var pendingDocuments: [NativeDocument] = []
+    private var securityScopedURLs: [URL] = []
     private var webReady = false
 
     private lazy var webView: WKWebView = {
@@ -40,6 +44,7 @@ final class MainWindowController: NSWindowController {
         let messageHandler = WeakScriptMessageHandler(delegate: self)
         configuration.userContentController.add(messageHandler, name: "openFiles")
         configuration.userContentController.add(messageHandler, name: "documentChanged")
+        configuration.userContentController.add(messageHandler, name: "openExternalURL")
 
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
@@ -87,6 +92,20 @@ final class MainWindowController: NSWindowController {
             guard let body = message.body as? [String: Any],
                   let fileName = body["fileName"] as? String else { return }
             window?.title = fileName
+        case "openExternalURL":
+            guard let body = message.body as? [String: Any],
+                  let href = body["href"] as? String,
+                  let url = URL(string: href),
+                  ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return }
+            let alert = NSAlert()
+            alert.messageText = "打开外部链接？"
+            alert.informativeText = url.absoluteString
+            alert.addButton(withTitle: "取消")
+            alert.addButton(withTitle: "打开")
+            alert.alertStyle = .informational
+            if alert.runModal() == .alertSecondButtonReturn {
+                NSWorkspace.shared.open(url)
+            }
         default:
             break
         }
@@ -105,6 +124,29 @@ final class MainWindowController: NSWindowController {
         ]
         guard panel.runModal() == .OK else { return }
         openDocuments(urls: panel.urls)
+    }
+
+    @objc func openFolder(_ sender: Any?) {
+        let panel = NSOpenPanel()
+        panel.title = "打开 Markdown 文件夹"
+        panel.prompt = "授权并打开"
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+
+        let contents = (try? FileManager.default.contentsOfDirectory(
+            at: folder,
+            includingPropertiesForKeys: nil
+        )) ?? []
+        let documents = contents
+            .filter { ["md", "markdown"].contains($0.pathExtension.lowercased()) }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        if documents.isEmpty {
+            presentError(DocumentError.noMarkdownFiles, for: folder)
+            return
+        }
+        openDocuments(urls: documents)
     }
 
     @objc func closeDocument(_ sender: Any?) {
@@ -172,10 +214,8 @@ final class MainWindowController: NSWindowController {
         }
 
         let accessing = url.startAccessingSecurityScopedResource()
-        defer {
-            if accessing {
-                url.stopAccessingSecurityScopedResource()
-            }
+        if accessing {
+            securityScopedURLs.append(url)
         }
 
         let data = try Data(contentsOf: url)
@@ -226,10 +266,31 @@ final class MainWindowController: NSWindowController {
 }
 
 extension MainWindowController: WKNavigationDelegate {
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        let scheme = navigationAction.request.url?.scheme?.lowercased() ?? ""
+        decisionHandler(["file", "mdreader"].contains(scheme) ? .allow : .cancel)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webReady = true
         webView.evaluateJavaScript("window.mdReaderNative = { platform: 'macOS' };") { _, _ in
             self.flushPendingDocuments()
         }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        NSLog("Markdown Reader navigation failed: \(error.localizedDescription)")
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        NSLog("Markdown Reader provisional navigation failed: \(error.localizedDescription)")
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        NSLog("Markdown Reader WebContent process terminated")
     }
 }

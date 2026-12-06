@@ -47,7 +47,7 @@ jobs:
             <text x="320" y="100" text-anchor="middle" font-size="28" fill="#246bda">相对路径图片已加载</text>
           </svg>
           EOF
-          open -a build/MarkdownReader.app build/test-docs/welcome.md
+          open -a "$PWD/build/MarkdownReader.app" "$PWD/build/test-docs/welcome.md"
           sleep 8
           screencapture -x build/md-reader-document.png
 

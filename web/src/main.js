@@ -566,7 +566,9 @@ elements.article.addEventListener("click", (event) => {
   const href = anchor.getAttribute("href") ?? "";
   if (anchor.dataset.externalLink === "true") {
     event.preventDefault();
-    if (window.confirm(`即将在系统浏览器中打开：\n\n${href}`)) {
+    if (window.mdReaderNative && window.webkit?.messageHandlers?.openExternalURL) {
+      window.webkit.messageHandlers.openExternalURL.postMessage({ href });
+    } else if (window.confirm(`即将在系统浏览器中打开：\n\n${href}`)) {
       window.open(href, "_blank", "noopener,noreferrer");
     }
   } else if (href.startsWith("#")) {
