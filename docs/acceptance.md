@@ -185,6 +185,8 @@ arm64 构建可在目标 M1 系统启动；无 Rosetta 依赖；错误日志可�
 - 空启动时主进程 RSS 约 90 MB、WebContent 约 59 MB；含 Mermaid 的冷启动文档主进程约 93 MB、WebContent 约 115 MB。CI 中还存在其他 WebKit 进程，且 RSS 包含共享内存，因此这些数值仅作粗略基线，不作为 M1 内存承诺。
 - DMG 可挂载，二进制为 arm64，ad-hoc 签名和沙盒校验通过；未做 Developer ID 签名或公证。
 
+本轮窗口与图标更新另以提交 `24114d7e7e8c993dabaaaacf77c30fc9f380306e` 和诊断运行 [47648462212](https://github.com/happyweiming/markdown-reader/actions/runs/47648462212) 验证：蓝色图标进入应用包并显示在 Dock；真实鼠标双击可缩放并恢复窗口（允许 3px 系统舍入差异）；系统按钮与页签同排；原生不显示验收样例；右下角提供字号增减和复位控件。
+
 ### DMG 安装包获取
 
 - GitHub：上传完整项目后，在 Actions 中选择 **Build macOS DMG → Run workflow**。完成后下载 **MD-Reader-macOS-arm64** 构建产物并解压。
