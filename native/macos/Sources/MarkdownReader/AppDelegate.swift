@@ -7,6 +7,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let controller = MainWindowController()
         windowController = controller
+        if let application = NSApplication.shared as? MarkdownReaderApplication {
+            application.documentOpenHandler = { [weak self] urls in
+                self?.windowController?.openDocuments(urls: urls)
+            }
+            application.folderOpenHandler = { [weak self] url in
+                self?.windowController?.openFolder(url: url)
+            }
+        }
         installMenus()
         controller.showWindow(self)
         NSApplication.shared.activate(ignoringOtherApps: true)
@@ -19,37 +27,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         windowController?.showWindow(self)
         return true
-    }
-
-    func application(_ sender: NSApplication, openFile filename: String) -> Bool {
-        let url = URL(fileURLWithPath: filename)
-        if isDirectory(url) {
-            windowController?.openFolder(url: url)
-        } else {
-            windowController?.openDocuments(urls: [url])
-        }
-        return true
-    }
-
-    func application(_ sender: NSApplication, openFiles filenames: [String]) {
-        var documents: [URL] = []
-        for filename in filenames {
-            let url = URL(fileURLWithPath: filename)
-            if isDirectory(url) {
-                windowController?.openFolder(url: url)
-            } else {
-                documents.append(url)
-            }
-        }
-        if !documents.isEmpty {
-            windowController?.openDocuments(urls: documents)
-        }
-    }
-
-    private func isDirectory(_ url: URL) -> Bool {
-        var directory: ObjCBool = false
-        FileManager.default.fileExists(atPath: url.path, isDirectory: &directory)
-        return directory.boolValue
     }
 
     private func installMenus() {
