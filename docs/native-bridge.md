@@ -1,4 +1,4 @@
-# Native 0.1 桥接契约
+# Native 0.2 桥接契约
 
 ## 原则
 
@@ -17,6 +17,7 @@
 ```js
 [
   {
+    documentID: "/Users/example/README.md",
     fileName: "README.md",
     source: "# Title",
     baseURL: "mdreader://<document-root-id>/"
@@ -25,6 +26,7 @@
 ```
 
 - `fileName`：仅用于显示，不作为文件系统路径使用。
+- `documentID`：标准化文件路径，用于去重、激活已有标签和关闭后的资源释放。
 - `source`：已由原生层按 UTF-8 解码的文本，可能为空字符串。
 - `baseURL`：由原生层注册的资源根 URL；Web 预览时为 `null`。
 - 返回：`undefined`。读取错误在调用前由原生层处理。
@@ -44,9 +46,21 @@
 
 ### `ready`
 
-`window.webkit.messageHandlers.ready.postMessage({})`
+`window.webkit.messageHandlers.ready.postMessage({ generation: window.mdReaderNative.generation })`
 
-桥接函数安装完成后发送。原生层只有收到该消息才把待打开文档交给 Web，避免冷启动时把导航完成误当成 JS 已就绪。
+桥接函数安装完成后发送。原生层只有收到与当前加载代数一致的 `ready` 才把待打开文档交给 Web，避免冷启动或旧页面误触发。10 秒未收到会显示可重试错误。
+
+### `documentClosed`
+
+`window.webkit.messageHandlers.documentClosed.postMessage({ documentID })`
+
+关闭原生标签时发送。原生按文档 ID 移除当前文档，递减资源根和授权引用，最后一个引用移除时停止访问安全作用域。
+
+### `preferencesChanged`
+
+`window.webkit.messageHandlers.preferencesChanged.postMessage({ theme, fontSize, lineWidth })`
+
+原生校验字号 15–24、主题和行宽枚举后写入 `UserDefaults`；不保存文档内容或授权书签。
 
 ### `toggleZoom`
 
@@ -72,7 +86,7 @@ window.webkit.messageHandlers.documentChanged.postMessage({
 
 ## 原生标记
 
-原生通过 `WKUserScript` 在文档开始加载时设置 `window.mdReaderNative = { platform: "macOS" }`。存在该标记时，`+` 按钮走原生文件面板；否则继续使用浏览器文件选择器。
+原生通过 `WKUserScript` 在文档开始加载时设置 `window.mdReaderNative = { platform: "macOS", generation, preferences }`。存在该标记时，`+` 按钮走原生文件面板；`generation` 防止旧页面就绪回调，`preferences` 恢复主题、字号和行宽。
 
 ## 图片 URL
 
