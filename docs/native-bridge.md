@@ -48,6 +48,12 @@
 
 桥接函数安装完成后发送。原生层只有收到该消息才把待打开文档交给 Web，避免冷启动时把导航完成误当成 JS 已就绪。
 
+### `toggleZoom`
+
+`window.webkit.messageHandlers.toggleZoom.postMessage({})`
+
+双击标题栏空白区域时调用原生 `NSWindow.zoom`，双击页签或按钮不会触发。
+
 ### `openFiles`
 
 `window.webkit.messageHandlers.openFiles.postMessage({})`

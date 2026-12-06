@@ -24,6 +24,55 @@ jobs:
           echo $! > build/app.pid
           sleep 10
           ps -axo pid,ppid,rss,comm | awk '/MarkdownReader|com.apple.WebKit.WebContent|com.apple.WebKit.Networking|com.apple.WebKit.GPU/ && !/awk/ {print}' > build/memory-startup.txt
+          test -s build/MarkdownReader.app/Contents/Resources/MDReader.icns
+          screencapture -x build/md-reader-empty.png
+
+      - name: Verify titlebar double click zoom
+        run: |
+          cat > build/double-click.swift <<'EOF'
+          import ApplicationServices
+          import Foundation
+
+          let arguments = CommandLine.arguments
+          guard arguments.count == 3, let x = Double(arguments[1]), let y = Double(arguments[2]) else {
+              fatalError("Expected x and y")
+          }
+          let point = CGPoint(x: x, y: y)
+          func post(_ type: CGEventType, clickCount: Int) {
+              let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)
+              event?.setIntegerValueField(.mouseEventClickState, value: Int64(clickCount))
+              event?.post(tap: .cghidEventTap)
+          }
+          post(.leftMouseDown, clickCount: 1)
+          post(.leftMouseUp, clickCount: 1)
+          usleep(80_000)
+          post(.leftMouseDown, clickCount: 2)
+          post(.leftMouseUp, clickCount: 2)
+          EOF
+          swiftc -o build/double-click build/double-click.swift
+          X=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 1 of position of window 1')
+          Y=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 2 of position of window 1')
+          WIDTH=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 1 of size of window 1')
+          HEIGHT=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 2 of size of window 1')
+          CLICK_X=$((X + WIDTH - 80))
+          CLICK_Y=$((Y + 18))
+          build/double-click "$CLICK_X" "$CLICK_Y"
+          sleep 2
+          ZOOMED_WIDTH=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 1 of size of window 1')
+          ZOOMED_HEIGHT=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 2 of size of window 1')
+          if [[ "$WIDTH,$HEIGHT" == "$ZOOMED_WIDTH,$ZOOMED_HEIGHT" ]]; then
+            echo '双击标题栏后窗口尺寸没有变化' >&2
+            exit 1
+          fi
+          screencapture -x build/md-reader-zoom.png
+          build/double-click "$CLICK_X" "$CLICK_Y"
+          sleep 2
+          RESTORED_WIDTH=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 1 of size of window 1')
+          RESTORED_HEIGHT=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 2 of size of window 1')
+          if [[ "$WIDTH,$HEIGHT" != "$RESTORED_WIDTH,$RESTORED_HEIGHT" ]]; then
+            echo "窗口未恢复：$WIDTH,$HEIGHT -> $RESTORED_WIDTH,$RESTORED_HEIGHT" >&2
+            exit 1
+          fi
 
       - name: Open a document with a relative image
         run: |
@@ -110,6 +159,8 @@ jobs:
             build/cold-output.log
             build/memory-startup.txt
             build/md-reader-screen.png
+            build/md-reader-empty.png
+            build/md-reader-zoom.png
             build/md-reader-document.png
             build/md-reader-cold.png
           if-no-files-found: warn
