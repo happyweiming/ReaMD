@@ -211,7 +211,7 @@ function addDiagramExpandButton(container) {
   container.append(button);
 }
 
-async function renderDiagrams(root, isCurrent) {
+async function renderDiagrams(root, isCurrent, cache = null) {
   const diagrams = [...root.querySelectorAll("pre.mermaid")];
   if (diagrams.length === 0) {
     return null;
@@ -230,21 +230,45 @@ async function renderDiagrams(root, isCurrent) {
     return null;
   }
 
+  const mode = document.documentElement.dataset.theme;
+  const fontSize = Number.parseFloat(document.documentElement.style.getPropertyValue("--reading-font-size")) || 16;
+  const cacheKey = `${mode}:${fontSize}`;
+  if (cache && cache.key !== cacheKey) {
+    cache.key = cacheKey;
+    cache.fragments.clear();
+  }
+
+  const pending = [];
+  for (const [index, pre] of supported.entries()) {
+    const container = pre.closest(".diagram-block") ?? pre;
+    const cached = cache?.fragments.get(index);
+    if (cached) {
+      container.replaceChildren(cached.cloneNode(true));
+      addDiagramExpandButton(container);
+    } else {
+      pending.push({ index, pre, container });
+    }
+  }
+  if (pending.length === 0) {
+    return null;
+  }
+
   try {
     await loadScript("./vendor/mermaid/mermaid.min.js", "mermaid");
     if (!isCurrent()) {
       return null;
     }
     window.mermaid.initialize(mermaidConfig());
-    for (const pre of supported) {
+    for (const { index, pre, container } of pending) {
       const source = pre.textContent;
-      const container = pre.closest(".diagram-block") ?? pre;
       try {
         const result = await window.mermaid.render(`diagram-${createId()}`, source);
         if (!isCurrent()) {
           return null;
         }
-        container.replaceChildren(sanitizeDiagramSvg(result.svg));
+        const fragment = sanitizeDiagramSvg(result.svg);
+        cache?.fragments.set(index, fragment.cloneNode(true));
+        container.replaceChildren(fragment);
         addDiagramExpandButton(container);
       } catch (error) {
         showDiagramError(pre, "Mermaid 流程图解析失败", error.message);
@@ -252,7 +276,7 @@ async function renderDiagrams(root, isCurrent) {
     }
   } catch (error) {
     if (isCurrent()) {
-      for (const pre of supported) {
+      for (const { pre } of pending) {
         if (pre.isConnected) {
           showDiagramError(pre, error.message);
         }
@@ -283,9 +307,9 @@ async function highlightCode(root, isCurrent) {
   return null;
 }
 
-export async function enhanceDocument(root, isCurrent) {
+export async function enhanceDocument(root, isCurrent, diagramCache = null) {
   const errors = await Promise.all([
-    renderDiagrams(root, isCurrent),
+    renderDiagrams(root, isCurrent, diagramCache),
     highlightCode(root, isCurrent),
   ]);
   return errors.filter(Boolean);

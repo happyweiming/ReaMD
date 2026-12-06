@@ -22,6 +22,8 @@ export class DocumentStore {
         existing.baseURL = options.baseURL ?? null;
         existing.headings = [];
         existing.currentHeadingId = null;
+        existing.diagramCache.key = "";
+        existing.diagramCache.fragments.clear();
         this.activeId = existing.id;
         return existing;
       }
@@ -37,6 +39,7 @@ export class DocumentStore {
       currentHeadingId: null,
       headings: [],
       search: { query: "", current: 0 },
+      diagramCache: { key: "", fragments: new Map() },
       renderRevision: 0,
     };
     this.tabs.push(tab);

@@ -854,6 +854,10 @@ svg {
   stroke-width: 1.4px;
 }
 
+.mermaid-svg foreignObject p {
+  margin: 0;
+}
+
 .diagram-error {
   padding: 12px;
   border-left: 3px solid var(--error);

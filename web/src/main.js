@@ -4,7 +4,7 @@ import { enhanceDocument } from "./enhancements.js";
 import { loadPreferences, savePreferences } from "./preferences.js";
 import { createOutline, renderMarkdown } from "./renderer.js";
 import { samples } from "./samples.js";
-import { applySearch, moveSearchResult } from "./search.js";
+import { applySearch, invalidateSearchIndex, moveSearchResult } from "./search.js";
 
 const store = new DocumentStore();
 const diagramDialog = createDiagramDialog();
@@ -46,6 +46,7 @@ let readingFontSize = preferences.fontSize;
 let readingWidth = preferences.lineWidth;
 let displayedHeadingId = null;
 let scrollSpyFrame = null;
+let searchTimer = null;
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const mobileLayout = window.matchMedia("(max-width: 820px)");
 
@@ -297,6 +298,8 @@ function openSearch() {
 }
 
 function closeSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = null;
   const tab = store.activeTab;
   if (tab) {
     tab.search.query = "";
@@ -328,7 +331,18 @@ function updateSearch(options = {}) {
   presentSearchResult(tab, result);
 }
 
+function scheduleSearchUpdate() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchTimer = null;
+    updateSearch();
+  }, 100);
+}
+
 function moveSearch(delta) {
+  clearTimeout(searchTimer);
+  searchTimer = null;
+  updateSearch({ scroll: false });
   const tab = store.activeTab;
   if (!tab) {
     return;
@@ -339,6 +353,9 @@ function moveSearch(delta) {
 
 async function renderActiveDocument() {
   const tab = store.activeTab;
+  clearTimeout(searchTimer);
+  searchTimer = null;
+  invalidateSearchIndex(elements.article);
   window.webkit?.messageHandlers?.documentChanged?.postMessage({ fileName: tab?.fileName ?? "MD Reader" });
   diagramDialog.close();
   displayedHeadingId = null;
@@ -399,7 +416,7 @@ async function renderActiveDocument() {
     return;
   }
 
-  const errors = await enhanceDocument(elements.article, isCurrent);
+  const errors = await enhanceDocument(elements.article, isCurrent, tab.diagramCache);
   if (!isCurrent()) {
     return;
   }
@@ -483,7 +500,7 @@ elements.fontSizeIncrease.addEventListener("click", () => changeReadingFontSize(
 
 elements.widthButton.addEventListener("click", () => {
   readingWidth = readingWidth === "compact" ? "comfortable" : "compact";
-  applyReadingPreferences();
+  applyReadingPreferences({ rerender: false });
 });
 
 elements.themeButton.addEventListener("click", () => {
@@ -516,7 +533,7 @@ elements.searchInput.addEventListener("input", () => {
   }
   tab.search.query = elements.searchInput.value;
   tab.search.current = 0;
-  updateSearch();
+  scheduleSearchUpdate();
 });
 
 elements.searchInput.addEventListener("keydown", (event) => {
