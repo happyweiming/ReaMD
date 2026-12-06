@@ -144,7 +144,7 @@ CONFIG=debug ./scripts/run-mac.command
 ./scripts/build-mac-dmg.sh
 ```
 
-产物为 `build/MD-Reader-0.1.0-arm64.dmg`。也可将项目上传到 GitHub，工作流 `.github/workflows/macos-dmg.yml` 会在 macOS 构建机上编译、校验并上传 `MD-Reader-macOS-arm64` 构建产物。工作流支持手动触发和 `v*` 标签。当前为 ad-hoc 签名，未经过 Apple 公证。
+产物为 `build/ReaMD-0.2.1-arm64.dmg`。也可将项目上传到 GitHub，工作流 `.github/workflows/macos-dmg.yml` 会在 macOS 构建机上编译、校验并上传 `ReaMD-macOS-arm64` 构建产物。工作流支持手动触发和 `v*` 标签；正式发布由 `.github/workflows/release.yml` 自动构建两个平台并生成 SHA-256 清单。当前为 ad-hoc 签名，未经过 Apple 公证。
 
 当前项目没有现成测试框架，首轮不额外创建测试脚手架。验证使用固定验收清单、真实浏览器 DOM/控制台/网络检查和原生构建检查；若后续引入自动化测试，必须在本节记录完整命令。
 

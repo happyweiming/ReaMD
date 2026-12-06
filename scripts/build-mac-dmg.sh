@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG="${CONFIG:-release}"
-VERSION="${VERSION:-0.2.0}"
+VERSION="${VERSION:-0.2.1}"
 
 if [[ "$CONFIG" != "debug" && "$CONFIG" != "release" ]]; then
   echo "CONFIG 必须是 debug 或 release" >&2

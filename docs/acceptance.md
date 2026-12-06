@@ -203,8 +203,8 @@ Native 0.2 优化以提交 `bac0268624260a86fa676236b076629d390f73c1` 和诊断�
 
 ### DMG 安装包获取
 
-- GitHub：上传完整项目后，在 Actions 中选择 **Build macOS DMG → Run workflow**。完成后下载 **MD-Reader-macOS-arm64** 构建产物并解压。
-- M1 本地：执行 `./scripts/build-mac-dmg.sh`，得到 `build/MD-Reader-0.1.0-arm64.dmg`。
+- GitHub：使用正式 Release，或在 Actions 中选择 **Build macOS DMG → Run workflow**。完成后下载 **ReaMD-macOS-arm64** 构建产物并解压。
+- M1 本地：执行 `./scripts/build-mac-dmg.sh`，得到 `build/ReaMD-0.2.1-arm64.dmg`。
 - 安装：打开 DMG，将 `MarkdownReader.app` 拖到 Applications。首次启动右键选择“打开”。
 
 DMG 使用 ad-hoc 签名且未公证，因此首次打开可能出现安全提示；这与正式 Developer ID 签名及公证分发不同。

@@ -36,6 +36,17 @@ jobs:
         shell: pwsh
         run: |
           dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+      - name: Smoke test Windows app
+        shell: pwsh
+        run: |
+          choco install webview2-runtime --yes --no-progress
+          New-Item -ItemType Directory -Force build/test-docs | Out-Null
+          '# ReaMD smoke test' | Set-Content -Encoding utf8 build/test-docs/welcome.md
+          $process = Start-Process -FilePath "$PWD/build/windows-x64/ReaMD.exe" -ArgumentList @('--smoke-test', "$PWD/build/test-docs/welcome.md") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "ReaMD smoke test failed with exit code $($process.ExitCode)" }
+      - name: Package Windows app
+        shell: pwsh
+        run: |
           Compress-Archive -Path build/windows-x64/* -DestinationPath build/ReaMD-windows-x64.zip -Force
       - uses: actions/upload-artifact@v5
         with:
