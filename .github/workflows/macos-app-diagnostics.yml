@@ -23,6 +23,34 @@ jobs:
           open build/MarkdownReader.app
           sleep 10
 
+      - name: Open a document with a relative image
+        run: |
+          mkdir -p build/test-docs
+          cat > build/test-docs/welcome.md <<'EOF'
+          # 原生文件验收
+
+          这是一份通过 Finder 文件打开流程载入的文档，用于验证原生读取、Markdown 渲染和相对路径图片。
+
+          ## 相对图片
+
+          ![相对路径测试图片](image.svg)
+
+          ```mermaid
+          flowchart LR
+            A[原生打开] --> B[渲染正文]
+            B --> C{图片可用?}
+          ```
+          EOF
+          cat > build/test-docs/image.svg <<'EOF'
+          <svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180">
+            <rect width="640" height="180" rx="16" fill="#e8f0fd"/>
+            <text x="320" y="100" text-anchor="middle" font-size="28" fill="#246bda">相对路径图片已加载</text>
+          </svg>
+          EOF
+          open -a build/MarkdownReader.app build/test-docs/welcome.md
+          sleep 8
+          screencapture -x build/md-reader-document.png
+
       - name: Collect window and runtime diagnostics
         run: |
           {
@@ -44,5 +72,6 @@ jobs:
           path: |
             build/diagnostics.txt
             build/md-reader-screen.png
+            build/md-reader-document.png
           if-no-files-found: warn
           retention-days: 14
