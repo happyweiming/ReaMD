@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG="${CONFIG:-release}"
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-0.2.0}"
 
 if [[ "$CONFIG" != "debug" && "$CONFIG" != "release" ]]; then
   echo "CONFIG 必须是 debug 或 release" >&2
@@ -23,10 +23,10 @@ swift build -c "$CONFIG" --arch arm64 --build-system native
 BIN_DIR="$(swift build -c "$CONFIG" --arch arm64 --build-system native --show-bin-path)"
 find "$BIN_DIR" -maxdepth 2 -name 'MarkdownReader*' -print
 
-APP="$ROOT/build/MarkdownReader.app"
+APP="$ROOT/build/ReaMD.app"
 CONTENTS="$APP/Contents"
 DMG_ROOT="$ROOT/build/dmg-root"
-DMG_PATH="$ROOT/build/MD-Reader-$VERSION-arm64.dmg"
+DMG_PATH="$ROOT/build/ReaMD-$VERSION-arm64.dmg"
 ICONSET="$ROOT/build/MDReader.iconset"
 ICON_SOURCE="$ROOT/assets/md-reader-icon-1024.png"
 

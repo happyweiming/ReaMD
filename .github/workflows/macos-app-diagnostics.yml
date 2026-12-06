@@ -10,7 +10,7 @@ jobs:
   diagnose-app:
     runs-on: macos-latest
     env:
-      VERSION: 0.1.0
+      VERSION: 0.2.0
       MD_READER_SMOKE_TEST: 1
     steps:
       - name: Check out repository
@@ -20,11 +20,11 @@ jobs:
         run: |
           chmod +x scripts/*.sh scripts/*.command
           scripts/build-mac-dmg.sh
-          build/MarkdownReader.app/Contents/MacOS/MarkdownReader > build/app-output.log 2>&1 &
+          build/ReaMD.app/Contents/MacOS/MarkdownReader > build/app-output.log 2>&1 &
           echo $! > build/app.pid
           sleep 10
           ps -axo pid,ppid,rss,comm | awk '/MarkdownReader|com.apple.WebKit.WebContent|com.apple.WebKit.Networking|com.apple.WebKit.GPU/ && !/awk/ {print}' > build/memory-startup.txt
-          test -s build/MarkdownReader.app/Contents/Resources/MDReader.icns
+          test -s build/ReaMD.app/Contents/Resources/MDReader.icns
           screencapture -x build/md-reader-empty.png
 
       - name: Verify titlebar double click zoom
@@ -54,7 +54,7 @@ jobs:
           read WIDTH HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
           CLICK_X=$((X + WIDTH / 2))
           CLICK_Y=$((Y + 18))
-          osascript -e 'tell application "MarkdownReader" to activate'
+          osascript -e 'tell application "ReaMD" to activate'
           sleep 1
           build/double-click "$CLICK_X" "$CLICK_Y"
           sleep 2
@@ -102,11 +102,11 @@ jobs:
 
           用于验证同目录资源共享、重复打开去重和关闭后的引用释放。
           EOF
-          open -a "$PWD/build/MarkdownReader.app" "$PWD/build/test-docs/welcome.md"
+          open -a "$PWD/build/ReaMD.app" "$PWD/build/test-docs/welcome.md"
           sleep 3
-          osascript -e "tell application \"MarkdownReader\" to open POSIX file \"$PWD/build/test-docs/welcome.md\""
+          osascript -e "tell application \"ReaMD\" to open POSIX file \"$PWD/build/test-docs/welcome.md\""
           sleep 3
-          osascript -e "tell application \"MarkdownReader\" to open POSIX file \"$PWD/build/test-docs\""
+          osascript -e "tell application \"ReaMD\" to open POSIX file \"$PWD/build/test-docs\""
           sleep 8
           screencapture -x build/md-reader-document.png
 
@@ -143,7 +143,7 @@ jobs:
       - name: Verify document size limit
         run: |
           dd if=/dev/zero of=build/test-docs/oversize.md bs=1m count=21 >/dev/null 2>&1
-          open -a "$PWD/build/MarkdownReader.app" --stderr "$PWD/build/oversize-output.log" "$PWD/build/test-docs/oversize.md"
+          open -a "$PWD/build/ReaMD.app" --stderr "$PWD/build/oversize-output.log" "$PWD/build/test-docs/oversize.md"
           sleep 4
           grep -F 'Markdown Reader error opening document:' build/oversize-output.log
           grep -F 'documents=0, roots=0, references=0, scopes=0' build/oversize-output.log
@@ -151,9 +151,9 @@ jobs:
 
       - name: Verify ready timeout recovery UI
         run: |
-          osascript -e 'tell application "MarkdownReader" to quit' || true
+          osascript -e 'tell application "ReaMD" to quit' || true
           sleep 2
-          MD_READER_SUPPRESS_READY=1 build/MarkdownReader.app/Contents/MacOS/MarkdownReader > build/ready-timeout.log 2>&1 &
+          MD_READER_SUPPRESS_READY=1 build/ReaMD.app/Contents/MacOS/MarkdownReader > build/ready-timeout.log 2>&1 &
           sleep 12
           grep -F 'Markdown Reader loading error:' build/ready-timeout.log
           screencapture -x build/md-reader-ready-timeout.png
@@ -161,11 +161,11 @@ jobs:
 
       - name: Verify cold document launch from DMG
         run: |
-          osascript -e 'tell application "MarkdownReader" to quit' || true
+          osascript -e 'tell application "ReaMD" to quit' || true
           sleep 3
           mkdir -p build/dmg-mount
-          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/build/dmg-mount" build/MD-Reader-0.1.0-arm64.dmg
-          open -n -a "$PWD/build/dmg-mount/MarkdownReader.app" --stderr "$PWD/build/cold-output.log" "$PWD/build/test-docs/welcome.md"
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/build/dmg-mount" build/ReaMD-0.2.0-arm64.dmg
+          open -n -a "$PWD/build/dmg-mount/ReaMD.app" --stderr "$PWD/build/cold-output.log" "$PWD/build/test-docs/welcome.md"
           sleep 10
           grep -F 'Markdown Reader web application ready' build/cold-output.log
           grep -F 'Markdown Reader opening documents: 1' build/cold-output.log
@@ -183,7 +183,7 @@ jobs:
             echo '== Windows =='
             osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get name of every window' || true
             echo '== Signature =='
-            codesign -d --entitlements :- build/MarkdownReader.app || true
+            codesign -d --entitlements :- build/ReaMD.app || true
             echo '== Memory (RSS KB) =='
             ps -axo pid,ppid,rss,comm | awk '/MarkdownReader|com.apple.WebKit.WebContent|com.apple.WebKit.Networking|com.apple.WebKit.GPU/ && !/awk/ {print}' || true
             echo '== System log =='
@@ -195,7 +195,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: MD-Reader-diagnostics
+          name: ReaMD-diagnostics
           path: |
             build/diagnostics.txt
             build/app-output.log

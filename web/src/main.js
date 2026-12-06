@@ -366,7 +366,7 @@ async function renderActiveDocument() {
   clearTimeout(diagramPreferenceTimer);
   diagramPreferenceTimer = null;
   invalidateSearchIndex(elements.article);
-  window.webkit?.messageHandlers?.documentChanged?.postMessage({ fileName: tab?.fileName ?? "MD Reader" });
+  window.webkit?.messageHandlers?.documentChanged?.postMessage({ fileName: tab?.fileName ?? "ReaMD" });
   diagramDialog.close();
   displayedHeadingId = null;
   if (scrollSpyFrame !== null) {

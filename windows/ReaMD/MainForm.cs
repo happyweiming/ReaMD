@@ -244,7 +244,6 @@ public sealed class MainForm : Form
         {
             string documentID = Path.GetFullPath(path);
             if (!loadingDocumentIDs.Add(documentID)) continue;
-            bool isNewDocument = !openedDocuments.ContainsKey(documentID);
             try
             {
                 string source = await ReadMarkdownAsync(documentID);
@@ -361,12 +360,12 @@ public sealed class MainForm : Form
 
     private void MainForm_DragEnter(object? sender, DragEventArgs args)
     {
-        args.Effect = args.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        args.Effect = args.Data?.GetDataPresent(DataFormats.FileDrop) == true ? DragDropEffects.Copy : DragDropEffects.None;
     }
 
     private void MainForm_DragDrop(object? sender, DragEventArgs args)
     {
-        if (args.Data.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length == 0) return;
+        if (args.Data?.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length == 0) return;
         string? folder = paths.Length == 1 && Directory.Exists(paths[0]) ? paths[0] : null;
         if (folder is not null)
         {
@@ -398,7 +397,7 @@ public sealed class MainForm : Form
             case Keys.B:
                 _ = webView.CoreWebView2.ExecuteScriptAsync("window.mdReaderToggleSidebar()");
                 break;
-            case Keys.OemPlus:
+            case Keys.Oemplus:
             case Keys.Add:
                 _ = webView.CoreWebView2.ExecuteScriptAsync("window.mdReaderChangeFontSize(1)");
                 break;

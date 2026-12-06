@@ -72,7 +72,7 @@ final class MainWindowController: NSWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "MD Reader"
+        window.title = "ReaMD"
         window.minSize = NSSize(width: 720, height: 480)
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden

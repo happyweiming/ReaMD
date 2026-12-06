@@ -107,9 +107,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(applicationItem)
         let applicationMenu = NSMenu()
         applicationItem.submenu = applicationMenu
-        applicationMenu.addItem(withTitle: "关于 MD Reader", action: nil, keyEquivalent: "")
+        applicationMenu.addItem(withTitle: "关于 ReaMD", action: nil, keyEquivalent: "")
         applicationMenu.addItem(.separator())
-        applicationMenu.addItem(withTitle: "退出 MD Reader", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        applicationMenu.addItem(withTitle: "退出 ReaMD", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let fileItem = NSMenuItem()
         mainMenu.addItem(fileItem)

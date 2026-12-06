@@ -6,4 +6,4 @@ CONFIG="${CONFIG:-release}"
 export CONFIG
 
 "$ROOT/scripts/build-mac-dmg.sh"
-open "$ROOT/build/MarkdownReader.app"
+open "$ROOT/build/ReaMD.app"
