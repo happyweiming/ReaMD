@@ -39,22 +39,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSLog("Markdown Reader open event contains \(descriptors.count) items")
         let urls = descriptors.compactMap { descriptor -> URL? in
-            guard let text = descriptor.stringValue else {
-                NSLog("Markdown Reader could not decode an open event item")
-                return nil
-            }
-            if let url = URL(string: text), url.scheme != nil {
+            if let text = descriptor.coerce(toDescriptorType: typeFileURL)?.stringValue,
+               let url = URL(string: text), url.isFileURL {
                 return url
             }
-            return URL(fileURLWithPath: text)
+            if let path = descriptor.stringValue, path.hasPrefix("/") {
+                return URL(fileURLWithPath: path)
+            }
+            NSLog("Markdown Reader could not decode open event type \(descriptor.descriptorType)")
+            return nil
         }
         NSLog("Markdown Reader decoded \(urls.count) document URLs")
-        for url in urls where isDirectory(url) {
-            windowController?.openFolder(url: url)
-        }
-        let documents = urls.filter { !isDirectory($0) }
-        if !documents.isEmpty {
-            windowController?.openDocuments(urls: documents)
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            for url in urls where isDirectory(url) {
+                windowController?.openFolder(url: url)
+            }
+            let documents = urls.filter { !isDirectory($0) }
+            if !documents.isEmpty {
+                windowController?.openDocuments(urls: documents)
+            }
         }
     }
 
