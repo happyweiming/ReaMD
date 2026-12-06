@@ -45,7 +45,7 @@ jobs:
           }
           post(.leftMouseDown, clickCount: 1)
           post(.leftMouseUp, clickCount: 1)
-          usleep(80_000)
+          usleep(120_000)
           post(.leftMouseDown, clickCount: 2)
           post(.leftMouseUp, clickCount: 2)
           EOF
@@ -65,6 +65,8 @@ jobs:
             exit 1
           fi
           screencapture -x build/md-reader-zoom.png
+          osascript -e 'tell application "ReaMD" to activate'
+          sleep 5
           read X Y <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get position of window 1' | tr -d '{},')"
           read WIDTH HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
           CLICK_X=$((X + WIDTH / 2))
