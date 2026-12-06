@@ -199,7 +199,7 @@ arm64 构建可在目标 M1 系统启动；无 Rosetta 依赖；错误日志可�
 
 本轮窗口与图标更新另以提交 `24114d7e7e8c993dabaaaacf77c30fc9f380306e` 和诊断运行 [47648462212](https://github.com/happyweiming/markdown-reader/actions/runs/47648462212) 验证：蓝色图标进入应用包并显示在 Dock；真实鼠标双击可缩放并恢复窗口（允许 3px 系统舍入差异）；系统按钮与页签同排；原生不显示验收样例；右下角提供字号增减和复位控件。
 
-Native 0.2 优化以提交 `c554045f9a1862b00b2ea81034361187126ad124` 和诊断运行 [47654297706](https://github.com/happyweiming/markdown-reader/actions/runs/47654297706) 验证：同目录文档共享资源根且重复打开去重；主动终止 WebContent 后两个文档恢复；逐个关闭后资源与授权归零；主题偏好跨启动恢复；21 MiB 文件被拒绝且没有资源残留。状态栏仅保留目录、行宽、主题和字号图标，字号滑块、浅色新配色和 Mermaid 放大文本修复均另有浏览器截图与 DOM 验证。
+Native 0.2 优化以提交 `bac0268624260a86fa676236b076629d390f73c1` 和诊断运行 [47654833905](https://github.com/happyweiming/markdown-reader/actions/runs/47654833905) 验证：同目录文档共享资源根且重复打开去重；主动终止 WebContent 后两个文档恢复；逐个关闭后资源与授权归零；主题偏好跨启动恢复；21 MiB 文件被拒绝且没有资源残留；ready 超时显示“重试/退出”错误页。状态栏仅保留目录、行宽、主题和字号图标，字号滑块、浅色新配色和 Mermaid 放大文本修复均另有浏览器截图与 DOM 验证。
 
 ### DMG 安装包获取
 
