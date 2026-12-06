@@ -45,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             for url in urls where isDirectory(url) {
                 windowController?.openFolder(url: url)
             }
-            let documents = urls.filter { !isDirectory($0) }
+            let documents = urls.filter { !self.isDirectory($0) }
             if !documents.isEmpty {
                 windowController?.openDocuments(urls: documents)
             }

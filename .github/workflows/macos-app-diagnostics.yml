@@ -50,16 +50,13 @@ jobs:
           post(.leftMouseUp, clickCount: 2)
           EOF
           swiftc -o build/double-click build/double-click.swift
-          X=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 1 of position of window 1')
-          Y=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 2 of position of window 1')
-          WIDTH=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 1 of size of window 1')
-          HEIGHT=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 2 of size of window 1')
+          read X Y <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get position of window 1' | tr -d '{},')"
+          read WIDTH HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
           CLICK_X=$((X + WIDTH - 80))
           CLICK_Y=$((Y + 18))
           build/double-click "$CLICK_X" "$CLICK_Y"
           sleep 2
-          ZOOMED_WIDTH=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 1 of size of window 1')
-          ZOOMED_HEIGHT=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 2 of size of window 1')
+          read ZOOMED_WIDTH ZOOMED_HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
           if [[ "$WIDTH,$HEIGHT" == "$ZOOMED_WIDTH,$ZOOMED_HEIGHT" ]]; then
             echo '双击标题栏后窗口尺寸没有变化' >&2
             exit 1
@@ -67,8 +64,7 @@ jobs:
           screencapture -x build/md-reader-zoom.png
           build/double-click "$CLICK_X" "$CLICK_Y"
           sleep 2
-          RESTORED_WIDTH=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 1 of size of window 1')
-          RESTORED_HEIGHT=$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get item 2 of size of window 1')
+          read RESTORED_WIDTH RESTORED_HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
           if [[ "$WIDTH,$HEIGHT" != "$RESTORED_WIDTH,$RESTORED_HEIGHT" ]]; then
             echo "窗口未恢复：$WIDTH,$HEIGHT -> $RESTORED_WIDTH,$RESTORED_HEIGHT" >&2
             exit 1

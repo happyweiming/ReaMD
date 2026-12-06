@@ -62,7 +62,7 @@ Ubuntu 当前没有 Node.js、Swift 或 Xcode，因此 Web 验收壳采用无构
 
 为保证 Web 与原生渲染一致，第一版的 Markdown 解析也放在共享 Web 渲染层中，而不是分别在 Web 和 Swift 中维护两套解析器。若 M1 实测显示解析成本明显，再评估将解析迁移到 `cmark-gfm`，并先做兼容性对照。
 
-原生 WKWebView 不以 `file://` 加载 ES 模块，而是通过 `mdreader://app/index.html` 提供应用资源。每个原生文档另注册随机 UUID 对应的授权目录；文档图片经路径校验后写回绝对 `mdreader://<document-root-id>/...` 地址，不能仅校验后继续保留相对地址。原生版默认空启动，验收示例只在用户点击后打开，避免启动时提前加载 Mermaid 和代码高亮。
+原生 WKWebView 不以 `file://` 加载 ES 模块，而是通过 `mdreader://app/index.html` 提供应用资源。每个原生文档另注册随机 UUID 对应的授权目录；文档图片经路径校验后写回绝对 `mdreader://<document-root-id>/...` 地址，不能仅校验后继续保留相对地址。原生版默认空启动且不显示验收样例，Web 验收页保留示例入口，避免原生启动时提前加载 Mermaid 和代码高亮。
 
 ### 3.2 依赖
 
