@@ -65,6 +65,10 @@ jobs:
             exit 1
           fi
           screencapture -x build/md-reader-zoom.png
+          read X Y <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get position of window 1' | tr -d '{},')"
+          read WIDTH HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
+          CLICK_X=$((X + WIDTH / 2))
+          CLICK_Y=$((Y + 18))
           build/double-click "$CLICK_X" "$CLICK_Y"
           sleep 2
           RESTORED_STATE=$(awk -F= '/Markdown Reader toggle zoom/ {print $2}' build/app-output.log | tail -n1)

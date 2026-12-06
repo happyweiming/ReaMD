@@ -50,9 +50,12 @@ jobs:
             A[打开文件] --> B[显示正文]
           ```
           '@ | Set-Content -Encoding utf8 build/test-docs/welcome.md
+          $env:REAMD_ERROR_LOG = "$PWD/build/windows-error.log"
           & "$PWD/build/windows-x64/ReaMD.exe" --smoke-test "$PWD/build/test-docs/welcome.md" > build/windows-smoke.log 2>&1
           $exitCode = $LASTEXITCODE
           Get-Content build/windows-smoke.log
+          if (Test-Path build/windows-error.log) { Get-Content build/windows-error.log }
+          Write-Output "EXIT_CODE=$exitCode"
           if ($exitCode -ne 0) { throw "ReaMD smoke test failed with exit code $exitCode" }
 
       - name: Upload Windows smoke log
@@ -60,7 +63,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ReaMD-windows-smoke-log
-          path: build/windows-smoke.log
+          path: |
+            build/windows-smoke.log
+            build/windows-error.log
           if-no-files-found: warn
           retention-days: 14
 

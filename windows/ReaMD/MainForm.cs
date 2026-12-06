@@ -54,6 +54,7 @@ public sealed class MainForm : Form
 
     private async Task InitializeAsync()
     {
+        ErrorLogger.Info("InitializeAsync");
         try
         {
             string userDataFolder = Path.Combine(
@@ -73,6 +74,7 @@ public sealed class MainForm : Form
                 customSchemeRegistrations: new List<CoreWebView2CustomSchemeRegistration> { scheme });
             var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: userDataFolder, options: options);
             await webView.EnsureCoreWebView2Async(environment);
+            ErrorLogger.Info("WebView2 initialized");
             webView.CoreWebView2.AddWebResourceRequestedFilter("mdreader://*", CoreWebView2WebResourceContext.All);
             webView.CoreWebView2.WebResourceRequested += CoreWebView2_WebResourceRequested;
             webView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
@@ -81,8 +83,10 @@ public sealed class MainForm : Form
             NavigateToApplication();
             if (startupPaths.Length > 0) _ = OpenDocumentsAsync(startupPaths);
         }
-        catch (WebView2RuntimeNotFoundException)
+        catch (WebView2RuntimeNotFoundException error)
         {
+            ErrorLogger.Error(error);
+            Environment.ExitCode = 2;
             MessageBox.Show(
                 "未检测到 Microsoft Edge WebView2 Runtime。请从微软官网下载并安装后重试。",
                 "ReaMD 无法启动",
@@ -92,6 +96,8 @@ public sealed class MainForm : Form
         }
         catch (Exception error)
         {
+            ErrorLogger.Error(error);
+            Environment.ExitCode = 1;
             ShowRetry(error.Message);
         }
     }
@@ -156,6 +162,7 @@ public sealed class MainForm : Form
                 case "ready":
                     if (body.GetProperty("generation").GetInt32() != 1) return;
                     webReady = true;
+                    ErrorLogger.Info("Web application ready");
                     readyTimer.Stop();
                     await SendPendingDocumentsAsync();
                     break;
@@ -272,6 +279,7 @@ public sealed class MainForm : Form
             }
             catch (Exception error)
             {
+                ErrorLogger.Error(error);
                 ShowError(error.Message, documentID);
             }
             finally
