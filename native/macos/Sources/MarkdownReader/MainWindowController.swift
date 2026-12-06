@@ -264,6 +264,7 @@ final class MainWindowController: NSWindowController {
     }
 
     private func presentError(_ error: Error, for url: URL) {
+        NSLog("Markdown Reader error opening document: \(error.localizedDescription)")
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "无法打开 \(url.lastPathComponent)"

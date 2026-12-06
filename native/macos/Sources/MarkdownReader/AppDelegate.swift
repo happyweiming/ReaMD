@@ -38,17 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             descriptors = [descriptorList]
         }
         NSLog("Markdown Reader open event contains \(descriptors.count) items")
-        let urls = descriptors.compactMap { descriptor -> URL? in
-            if let text = descriptor.coerce(toDescriptorType: typeFileURL)?.stringValue,
-               let url = URL(string: text), url.isFileURL {
-                return url
-            }
-            if let path = descriptor.stringValue, path.hasPrefix("/") {
-                return URL(fileURLWithPath: path)
-            }
-            NSLog("Markdown Reader could not decode open event type \(descriptor.descriptorType)")
-            return nil
-        }
+        let urls = descriptors.compactMap(fileURL(from:))
         NSLog("Markdown Reader decoded \(urls.count) document URLs")
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -60,6 +50,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 windowController?.openDocuments(urls: documents)
             }
         }
+    }
+
+    private func fileURL(from descriptor: NSAppleEventDescriptor) -> URL? {
+        if descriptor.descriptorType == typeFileURL,
+           let text = String(data: descriptor.data, encoding: .utf8),
+           let url = URL(string: text), url.isFileURL {
+            return url
+        }
+        if descriptor.descriptorType == typeBookmarkData {
+            do {
+                var isStale = false
+                return try URL(
+                    resolvingBookmarkData: descriptor.data,
+                    options: [.withSecurityScope],
+                    relativeTo: nil,
+                    bookmarkDataIsStale: &isStale
+                )
+            } catch {
+                NSLog("Markdown Reader could not resolve a document bookmark: \(error.localizedDescription)")
+            }
+        }
+        if let text = descriptor.stringValue {
+            if let url = URL(string: text), url.isFileURL {
+                return url
+            }
+            if text.hasPrefix("/") {
+                return URL(fileURLWithPath: text)
+            }
+        }
+        NSLog("Markdown Reader could not decode open event type \(descriptor.descriptorType)")
+        return nil
     }
 
     private func isDirectory(_ url: URL) -> Bool {
