@@ -65,6 +65,20 @@ jobs:
           fi
           awk '/Markdown Reader opening folder: test-docs/ { folder = 1 } folder && /Markdown Reader resource error:/ { print; failed = 1 } END { exit failed ? 1 : 0 }' build/app-output.log
 
+      - name: Verify cold document launch from DMG
+        run: |
+          osascript -e 'tell application "MarkdownReader" to quit' || true
+          sleep 3
+          mkdir -p build/dmg-mount
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/build/dmg-mount" build/MD-Reader-0.1.0-arm64.dmg
+          open -n -a "$PWD/build/dmg-mount/MarkdownReader.app" --stderr "$PWD/build/cold-output.log" "$PWD/build/test-docs/welcome.md"
+          sleep 10
+          grep -F 'Markdown Reader opening documents: ["welcome.md"]' build/cold-output.log
+          if grep -E 'Markdown Reader (JavaScript error:|error opening document:)' build/cold-output.log; then
+            exit 1
+          fi
+          screencapture -x build/md-reader-cold.png
+
       - name: Collect window and runtime diagnostics
         if: always()
         run: |
@@ -75,6 +89,8 @@ jobs:
             osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get name of every window' || true
             echo '== Signature =='
             codesign -d --entitlements :- build/MarkdownReader.app || true
+            echo '== Memory (RSS KB) =='
+            ps -axo pid,ppid,rss,comm | awk '/MarkdownReader|com.apple.WebKit.WebContent|com.apple.WebKit.Networking|com.apple.WebKit.GPU/ && !/awk/ {print}' || true
             echo '== System log =='
             log show --last 3m --predicate 'process == "MarkdownReader" OR process == "com.apple.WebKit.WebContent" OR process == "com.apple.WebKit.Networking"' --style compact || true
           } > build/diagnostics.txt
@@ -88,7 +104,9 @@ jobs:
           path: |
             build/diagnostics.txt
             build/app-output.log
+            build/cold-output.log
             build/md-reader-screen.png
             build/md-reader-document.png
+            build/md-reader-cold.png
           if-no-files-found: warn
           retention-days: 14
