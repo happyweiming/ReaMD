@@ -1,4 +1,3 @@
-const nodeCache = new WeakMap();
 const hitCache = new WeakMap();
 const currentHitCache = new WeakMap();
 
@@ -45,7 +44,6 @@ function setCurrentHit(root, hits, index, scroll) {
 }
 
 export function invalidateSearchIndex(root) {
-  nodeCache.delete(root);
   hitCache.delete(root);
   currentHitCache.delete(root);
 }
@@ -65,11 +63,7 @@ export function applySearch(root, query, current = 0, options = {}) {
     return { count: 0, current: 0 };
   }
 
-  let nodes = nodeCache.get(root);
-  if (!nodes) {
-    nodes = searchableTextNodes(root);
-    nodeCache.set(root, nodes);
-  }
+  const nodes = searchableTextNodes(root);
 
   const expression = new RegExp(escapeRegExp(query), "giu");
   for (const node of nodes) {

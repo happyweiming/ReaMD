@@ -73,18 +73,28 @@
       </div>
 
       <footer class="statusbar">
-        <span id="document-status">未打开文档</span>
         <div class="statusbar-right">
-          <button id="sidebar-toggle" class="status-action" type="button" aria-label="收起目录" aria-expanded="true" title="切换目录（⌘/Ctrl+B）">目录</button>
-          <button id="search-button" class="status-action" type="button" title="搜索当前文档（⌘/Ctrl+F）">搜索</button>
-          <button id="font-size-decrease" class="status-action font-step" type="button" aria-label="减小正文字号" title="减小正文字号（⌘/Ctrl+-）">−</button>
-          <span class="font-size-control">
-            <button id="font-size-button" class="status-action" type="button" aria-label="恢复默认正文字号" title="恢复默认正文字号（⌘/Ctrl+0）">字号 16</button>
-          </span>
-          <button id="font-size-increase" class="status-action font-step" type="button" aria-label="增大正文字号" title="增大正文字号（⌘/Ctrl++）">+</button>
-          <button id="width-button" class="status-action" type="button" title="切换紧凑/舒适行宽">舒适行宽</button>
-          <button id="theme-button" class="status-action" type="button" aria-label="切换主题" title="切换主题">系统主题</button>
-          <span class="read-only-status"><span class="status-dot" aria-hidden="true"></span>只读</span>
+          <button id="sidebar-toggle" class="status-action status-icon" type="button" aria-label="收起目录" aria-expanded="true" title="切换目录（⌘/Ctrl+B）">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="5" height="4" rx="1"/><rect x="3" y="12" width="5" height="4" rx="1"/><path d="M11 6h6M11 14h6"/></svg>
+          </button>
+          <button id="width-button" class="status-action status-icon" type="button" aria-label="切换行宽" title="切换紧凑/舒适行宽">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h9M3 15h14"/></svg>
+          </button>
+          <button id="theme-button" class="status-action status-icon" type="button" aria-label="切换主题" title="切换主题">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 0 0 14V3Z" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <div class="font-size-control">
+            <button id="font-size-button" class="status-action status-icon" type="button" aria-label="调整正文字号" aria-expanded="false" aria-controls="font-size-popover" title="调整正文字号">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 15 8.5 5h3L16 15M6 11h8"/></svg>
+            </button>
+            <div id="font-size-popover" class="font-size-popover" hidden>
+              <label for="font-size-slider">正文字号 <output id="font-size-value" for="font-size-slider">16 px</output></label>
+              <div class="font-size-slider-row">
+                <input id="font-size-slider" type="range" min="15" max="24" step="1" value="16" aria-label="正文字号" />
+                <button id="font-size-reset" class="status-action" type="button" title="恢复默认正文字号（⌘/Ctrl+0）">复位</button>
+              </div>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

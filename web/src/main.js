@@ -12,19 +12,19 @@ const preferences = loadPreferences();
 const elements = {
   app: document.querySelector("#app"),
   article: document.querySelector("#document-content"),
-  documentStatus: document.querySelector("#document-status"),
   dropOverlay: document.querySelector("#drop-overlay"),
   fileInput: document.querySelector("#file-input"),
   findBar: document.querySelector("#find-bar"),
   fontSizeButton: document.querySelector("#font-size-button"),
-  fontSizeDecrease: document.querySelector("#font-size-decrease"),
-  fontSizeIncrease: document.querySelector("#font-size-increase"),
+  fontSizePopover: document.querySelector("#font-size-popover"),
+  fontSizeReset: document.querySelector("#font-size-reset"),
+  fontSizeSlider: document.querySelector("#font-size-slider"),
+  fontSizeValue: document.querySelector("#font-size-value"),
   headingCount: document.querySelector("#heading-count"),
   newTabButton: document.querySelector("#new-tab-button"),
   outline: document.querySelector("#outline"),
   readerScroll: document.querySelector("#reader-scroll"),
   sampleList: document.querySelector("#sample-list"),
-  searchButton: document.querySelector("#search-button"),
   searchClose: document.querySelector("#search-close"),
   searchInput: document.querySelector("#search-input"),
   searchNext: document.querySelector("#search-next"),
@@ -59,10 +59,11 @@ function applyReadingPreferences(options = {}) {
   document.documentElement.style.setProperty("--reading-font-size", `${readingFontSize}px`);
   document.documentElement.style.setProperty("--code-font-size", `${Math.max(readingFontSize - 2, 13)}px`);
   document.documentElement.style.setProperty("--reading-max-width", `${maxWidth}px`);
-  elements.fontSizeButton.textContent = `字号 ${readingFontSize}`;
-  elements.fontSizeDecrease.disabled = readingFontSize <= 15;
-  elements.fontSizeIncrease.disabled = readingFontSize >= 24;
-  elements.widthButton.textContent = readingWidth === "compact" ? "紧凑行宽" : "舒适行宽";
+  elements.fontSizeSlider.value = String(readingFontSize);
+  elements.fontSizeValue.textContent = `${readingFontSize} px`;
+  elements.fontSizeButton.setAttribute("aria-label", `调整正文字号，当前 ${readingFontSize}px`);
+  elements.widthButton.setAttribute("aria-label", `当前${readingWidth === "compact" ? "紧凑" : "舒适"}行宽，点击切换`);
+  elements.widthButton.title = elements.widthButton.getAttribute("aria-label");
   persistReadingPreferences();
   if (options.rerender !== false && store.activeTab && elements.article.querySelector(".diagram-block")) {
     renderActiveDocument();
@@ -80,7 +81,6 @@ function applyTheme() {
   };
   elements.themeButton.setAttribute("aria-label", labels[themeMode]);
   elements.themeButton.title = labels[themeMode];
-  elements.themeButton.textContent = { system: "系统主题", light: "浅色", dark: "深色", sepia: "米黄" }[themeMode];
   persistReadingPreferences();
   if (store.activeTab && elements.article.querySelector(".diagram-block")) {
     renderActiveDocument();
@@ -340,9 +340,11 @@ function scheduleSearchUpdate() {
 }
 
 function moveSearch(delta) {
-  clearTimeout(searchTimer);
-  searchTimer = null;
-  updateSearch({ scroll: false });
+  if (searchTimer !== null) {
+    clearTimeout(searchTimer);
+    searchTimer = null;
+    updateSearch({ scroll: false });
+  }
   const tab = store.activeTab;
   if (!tab) {
     return;
@@ -370,7 +372,6 @@ async function renderActiveDocument() {
 
   if (!tab) {
     showEmptyState();
-    elements.documentStatus.textContent = "未打开文档";
     elements.findBar.hidden = true;
     elements.searchInput.value = "";
     elements.searchInput.disabled = true;
@@ -410,7 +411,6 @@ async function renderActiveDocument() {
   elements.searchInput.disabled = false;
   elements.searchInput.value = tab.search.query;
   elements.findBar.hidden = !tab.search.query;
-  elements.documentStatus.textContent = `${tab.fileName} · ${tab.source.length.toLocaleString()} 字符`;
   elements.readerScroll.scrollTop = tab.scrollTop;
   if (!rendered) {
     return;
@@ -491,12 +491,31 @@ function changeReadingFontSize(delta) {
   applyReadingPreferences();
 }
 
+function setFontSizePopoverOpen(open) {
+  elements.fontSizePopover.hidden = !open;
+  elements.fontSizeButton.setAttribute("aria-expanded", String(open));
+  if (open) {
+    requestAnimationFrame(() => elements.fontSizeSlider.focus());
+  }
+}
+
 elements.fontSizeButton.addEventListener("click", () => {
-  readingFontSize = 16;
+  setFontSizePopoverOpen(elements.fontSizePopover.hidden);
+});
+elements.fontSizeSlider.addEventListener("input", () => {
+  readingFontSize = Number(elements.fontSizeSlider.value);
   applyReadingPreferences();
 });
-elements.fontSizeDecrease.addEventListener("click", () => changeReadingFontSize(-1));
-elements.fontSizeIncrease.addEventListener("click", () => changeReadingFontSize(1));
+elements.fontSizeReset.addEventListener("click", () => {
+  readingFontSize = 16;
+  applyReadingPreferences();
+  elements.fontSizeSlider.focus();
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".font-size-control")) {
+    setFontSizePopoverOpen(false);
+  }
+});
 
 elements.widthButton.addEventListener("click", () => {
   readingWidth = readingWidth === "compact" ? "comfortable" : "compact";
@@ -550,10 +569,15 @@ elements.searchInput.addEventListener("keydown", (event) => {
 
 elements.searchNext.addEventListener("click", () => moveSearch(1));
 elements.searchPrevious.addEventListener("click", () => moveSearch(-1));
-elements.searchButton.addEventListener("click", openSearch);
 elements.searchClose.addEventListener("click", closeSearch);
 
 window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !elements.fontSizePopover.hidden) {
+    event.preventDefault();
+    setFontSizePopoverOpen(false);
+    elements.fontSizeButton.focus();
+    return;
+  }
   if ((event.metaKey || event.ctrlKey) && ["=", "+"].includes(event.key)) {
     event.preventDefault();
     changeReadingFontSize(1);
