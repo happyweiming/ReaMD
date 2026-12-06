@@ -151,7 +151,7 @@ jobs:
       - name: Verify document size limit
         run: |
           dd if=/dev/zero of=build/test-docs/oversize.md bs=1m count=21 >/dev/null 2>&1
-          open -a "$PWD/build/ReaMD.app" --stderr "$PWD/build/oversize-output.log" "$PWD/build/test-docs/oversize.md"
+          open -n -a "$PWD/build/ReaMD.app" --stderr "$PWD/build/oversize-output.log" "$PWD/build/test-docs/oversize.md"
           sleep 4
           grep -F 'Markdown Reader error opening document:' build/oversize-output.log
           grep -F 'documents=0, roots=0, references=0, scopes=0' build/oversize-output.log
