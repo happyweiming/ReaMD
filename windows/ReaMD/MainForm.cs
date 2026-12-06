@@ -91,10 +91,19 @@ public sealed class MainForm : Form
             webView.CoreWebView2.WebResourceRequested += CoreWebView2_WebResourceRequested;
             webView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
             webView.CoreWebView2.ProcessFailed += (_, _) => RestoreWebApplication();
+            webView.CoreWebView2.ConsoleMessage += (_, args) => ErrorLogger.Info($"Console {args.Level}: {args.Message}");
             await webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(BuildNativeScript());
             ErrorLogger.Info("Native script installed");
-            webView.CoreWebView2.NavigationCompleted += (_, args) =>
+            webView.CoreWebView2.NavigationCompleted += async (_, args) =>
+            {
                 ErrorLogger.Info($"Navigation completed: {args.IsSuccess}");
+                if (args.IsSuccess)
+                {
+                    string state = await webView.CoreWebView2.ExecuteScriptAsync(
+                        "JSON.stringify({native:Boolean(window.mdReaderNative), webkit:Boolean(window.webkit?.messageHandlers?.ready), documents:typeof window.mdReaderOpenDocuments, bridge:Boolean(window.chrome?.webview)})");
+                    ErrorLogger.Info($"Page state: {state}");
+                }
+            };
             NavigateToApplication();
             if (startupPaths.Length > 0) _ = OpenDocumentsAsync(startupPaths);
         }
