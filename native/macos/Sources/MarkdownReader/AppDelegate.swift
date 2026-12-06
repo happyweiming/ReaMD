@@ -58,6 +58,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
            let url = URL(string: text), url.isFileURL {
             return url
         }
+        if let text = descriptor.stringValue {
+            if let url = URL(string: text), url.isFileURL {
+                return url
+            }
+            if text.hasPrefix("/") {
+                return URL(fileURLWithPath: text)
+            }
+        }
         if descriptor.descriptorType == typeBookmarkData {
             do {
                 var isStale = false
@@ -69,14 +77,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 )
             } catch {
                 NSLog("Markdown Reader could not resolve a document bookmark: \(error.localizedDescription)")
-            }
-        }
-        if let text = descriptor.stringValue {
-            if let url = URL(string: text), url.isFileURL {
-                return url
-            }
-            if text.hasPrefix("/") {
-                return URL(fileURLWithPath: text)
             }
         }
         NSLog("Markdown Reader could not decode open event type \(descriptor.descriptorType)")

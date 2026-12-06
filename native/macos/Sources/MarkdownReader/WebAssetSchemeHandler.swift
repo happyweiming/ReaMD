@@ -53,6 +53,7 @@ final class WebAssetSchemeHandler: NSObject, WKURLSchemeHandler {
             task.didReceive(data)
             task.didFinish()
         } catch {
+            NSLog("Markdown Reader resource error: \(error.localizedDescription)")
             task.didFailWithError(error)
         }
     }

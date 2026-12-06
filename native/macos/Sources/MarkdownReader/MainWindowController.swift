@@ -140,6 +140,10 @@ final class MainWindowController: NSWindowController {
 
     func openFolder(url: URL) {
         NSLog("Markdown Reader opening folder: \(url.lastPathComponent)")
+        let accessing = url.startAccessingSecurityScopedResource()
+        if accessing {
+            securityScopedURLs.append(url)
+        }
         let contents = (try? FileManager.default.contentsOfDirectory(
             at: url,
             includingPropertiesForKeys: nil

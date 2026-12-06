@@ -59,8 +59,8 @@ jobs:
       - name: Verify document open pipeline
         run: |
           grep -F 'Markdown Reader opening documents: ["welcome.md"]' build/app-output.log
-          grep -F 'Markdown Reader opening folder: "test-docs"' build/app-output.log
-          if grep -E 'Markdown Reader (JavaScript error:|error opening document:)' build/app-output.log; then
+          grep -F 'Markdown Reader opening folder: test-docs' build/app-output.log
+          if grep -E 'Markdown Reader (JavaScript error:|error opening document:|resource error:)' build/app-output.log; then
             exit 1
           fi
 
