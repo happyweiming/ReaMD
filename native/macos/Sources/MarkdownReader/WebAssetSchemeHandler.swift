@@ -5,6 +5,11 @@ import WebKit
 final class WebAssetSchemeHandler: NSObject, WKURLSchemeHandler {
     private var roots: [String: URL] = [:]
 
+    func registerApplicationRoot(for webRoot: URL) -> String {
+        roots["app"] = webRoot.resolvingSymlinksInPath().standardizedFileURL
+        return "mdreader://app/index.html"
+    }
+
     func registerDocumentRoot(for fileURL: URL) -> String {
         let identifier = UUID().uuidString.lowercased()
         let root = fileURL.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL

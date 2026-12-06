@@ -31,11 +31,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSLog("Markdown Reader open event has no direct object")
             return
         }
-        NSLog("Markdown Reader open event contains \(descriptorList.numberOfItems) items")
-        let urls = (0..<descriptorList.numberOfItems).compactMap { index -> URL? in
-            guard let descriptor = descriptorList.atIndex(index + 1),
-                  let text = descriptor.stringValue else {
-                NSLog("Markdown Reader could not decode open event item \(index + 1)")
+        let descriptors: [NSAppleEventDescriptor]
+        if descriptorList.descriptorType == typeAEList {
+            descriptors = (0..<descriptorList.numberOfItems).compactMap { descriptorList.atIndex($0 + 1) }
+        } else {
+            descriptors = [descriptorList]
+        }
+        NSLog("Markdown Reader open event contains \(descriptors.count) items")
+        let urls = descriptors.compactMap { descriptor -> URL? in
+            guard let text = descriptor.stringValue else {
+                NSLog("Markdown Reader could not decode an open event item")
                 return nil
             }
             if let url = URL(string: text), url.scheme != nil {

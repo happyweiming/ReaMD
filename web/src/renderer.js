@@ -110,9 +110,9 @@ function sanitizeImages(fragment, baseURL) {
     if (source && !isDataImage && !isBlobImage) {
       try {
         const url = new URL(source, baseURL || document.baseURI);
-        if (url.protocol === "mdreader:" && baseURL) {
-          const root = new URL(baseURL);
-          isLocalImage = url.host === root.host && url.pathname.startsWith(root.pathname);
+        if (url.protocol === "mdreader:") {
+          const root = new URL(baseURL || document.baseURI);
+          isLocalImage = url.host === root.host && (!baseURL || url.pathname.startsWith(root.pathname));
         } else {
           isLocalImage = ["http:", "https:", "file:"].includes(url.protocol) && url.origin === window.location.origin;
         }

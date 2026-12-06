@@ -209,8 +209,11 @@ final class MainWindowController: NSWindowController {
             presentError(DocumentError.unsupportedFile, for: URL(fileURLWithPath: "Web"))
             return
         }
-        let indexURL = webRoot.appendingPathComponent("index.html")
-        webView.loadFileURL(indexURL, allowingReadAccessTo: webRoot)
+        guard let indexURL = URL(string: assetSchemeHandler.registerApplicationRoot(for: webRoot)) else {
+            presentError(DocumentError.unsupportedFile, for: webRoot)
+            return
+        }
+        webView.load(URLRequest(url: indexURL))
     }
 
     private func loadDocument(from url: URL) throws -> NativeDocument {
@@ -255,7 +258,7 @@ final class MainWindowController: NSWindowController {
     private func evaluateJavaScript(_ script: String) {
         webView.evaluateJavaScript(script) { _, error in
             if let error {
-                NSLog("Markdown Reader JavaScript error: \(error.localizedDescription)")
+                NSLog("Markdown Reader JavaScript error: \(error)")
             }
         }
     }
