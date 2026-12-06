@@ -210,6 +210,7 @@ public sealed class MainForm : Form
 
     private async void CoreWebView2_WebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs args)
     {
+        var deferral = args.GetDeferral();
         ErrorLogger.Info($"Resource requested: {args.Request.Uri}");
         try
         {
@@ -232,6 +233,10 @@ public sealed class MainForm : Form
         catch (Exception)
         {
             args.Response = webView.CoreWebView2.Environment.CreateWebResourceResponse(null, 500, "Error", "");
+        }
+        finally
+        {
+            deferral.Complete();
         }
     }
 
