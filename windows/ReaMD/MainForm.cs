@@ -1,0 +1,418 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace ReaMD;
+
+public sealed class MainForm : Form
+{
+    private readonly WebView2 webView = new() { Dock = DockStyle.Fill };
+    private readonly ResourceRoots roots = new();
+    private readonly Dictionary<string, NativeDocument> openedDocuments = new();
+    private readonly List<NativeDocument> pendingDocuments = new();
+    private readonly HashSet<string> loadingDocumentIDs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly string[] startupPaths;
+    private readonly bool smokeTest;
+    private readonly string preferencesPath;
+    private readonly ReaderPreferences preferences;
+    private readonly System.Windows.Forms.Timer readyTimer = new() { Interval = 10_000 };
+    private bool webReady;
+
+    public MainForm(string[] args)
+    {
+        startupPaths = args.Where(arg => arg != "--smoke-test").ToArray();
+        smokeTest = args.Contains("--smoke-test");
+        preferencesPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ReaMD",
+            "preferences.json");
+        preferences = ReaderPreferences.Load(preferencesPath);
+
+        Text = "ReaMD";
+        Width = 1120;
+        Height = 780;
+        MinimumSize = new Size(720, 480);
+        StartPosition = FormStartPosition.CenterScreen;
+        KeyPreview = true;
+        AllowDrop = true;
+        string iconPath = Path.Combine(AppContext.BaseDirectory, "readmd.ico");
+        if (File.Exists(iconPath)) Icon = new Icon(iconPath);
+
+        Controls.Add(webView);
+        Shown += async (_, _) => await InitializeAsync();
+        DragEnter += MainForm_DragEnter;
+        DragDrop += MainForm_DragDrop;
+        KeyDown += MainForm_KeyDown;
+        readyTimer.Tick += (_, _) =>
+        {
+            readyTimer.Stop();
+            if (!webReady) ShowRetry("页面桥接初始化超时，请重试。");
+        };
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            string userDataFolder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ReaMD",
+                "WebView2");
+            var scheme = new CoreWebView2CustomSchemeRegistration("mdreader")
+            {
+                HasAuthorityComponent = true,
+                TreatAsSecure = true,
+            };
+            var options = new CoreWebView2EnvironmentOptions(
+                additionalBrowserArguments: null,
+                language: null,
+                targetCompatibleBrowserVersion: null,
+                allowSingleSignOnUsingOSPrimaryAccount: false,
+                customSchemeRegistrations: new List<CoreWebView2CustomSchemeRegistration> { scheme });
+            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: userDataFolder, options: options);
+            await webView.EnsureCoreWebView2Async(environment);
+            webView.CoreWebView2.AddWebResourceRequestedFilter("mdreader://*", CoreWebView2WebResourceContext.All);
+            webView.CoreWebView2.WebResourceRequested += CoreWebView2_WebResourceRequested;
+            webView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
+            webView.CoreWebView2.ProcessFailed += (_, _) => RestoreWebApplication();
+            await webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(BuildNativeScript());
+            NavigateToApplication();
+            if (startupPaths.Length > 0) _ = OpenDocumentsAsync(startupPaths);
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            MessageBox.Show(
+                "未检测到 Microsoft Edge WebView2 Runtime。请从微软官网下载并安装后重试。",
+                "ReaMD 无法启动",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+            Close();
+        }
+        catch (Exception error)
+        {
+            ShowRetry(error.Message);
+        }
+    }
+
+    private string BuildNativeScript()
+    {
+        string theme = preferences.Theme;
+        int fontSize = preferences.FontSize;
+        string lineWidth = preferences.LineWidth;
+        return $$"""
+            window.mdReaderNative = {
+              platform: 'Windows',
+              generation: 1,
+              suppressReady: false,
+              preferences: { theme: '{{theme}}', fontSize: {{fontSize}}, lineWidth: '{{lineWidth}}' }
+            };
+            document.documentElement.classList.add('md-native');
+            window.webkit = { messageHandlers: {} };
+            for (const name of ['ready', 'openFiles', 'documentChanged', 'documentClosed', 'preferencesChanged', 'toggleZoom', 'openExternalURL']) {
+              window.webkit.messageHandlers[name] = {
+                postMessage(body) { window.chrome.webview.postMessage({ type: name, body }); }
+              };
+            }
+            """;
+    }
+
+    private void NavigateToApplication()
+    {
+        webReady = false;
+        readyTimer.Stop();
+        readyTimer.Start();
+        string webRoot = Path.Combine(AppContext.BaseDirectory, "Web");
+        webView.CoreWebView2.Navigate(roots.RegisterApplicationRoot(webRoot));
+    }
+
+    private void RestoreWebApplication()
+    {
+        foreach (var document in openedDocuments.Values) UpsertPendingDocument(document);
+        NavigateToApplication();
+    }
+
+    private void ShowRetry(string message)
+    {
+        var response = MessageBox.Show(
+            message,
+            "ReaMD 加载失败",
+            MessageBoxButtons.RetryCancel,
+            MessageBoxIcon.Warning);
+        if (response == DialogResult.Retry) RestoreWebApplication();
+    }
+
+    private async void CoreWebView2_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        try
+        {
+            using var message = JsonDocument.Parse(args.WebMessageAsJson);
+            var root = message.RootElement;
+            string type = root.GetProperty("type").GetString() ?? "";
+            var body = root.GetProperty("body");
+            switch (type)
+            {
+                case "ready":
+                    if (body.GetProperty("generation").GetInt32() != 1) return;
+                    webReady = true;
+                    readyTimer.Stop();
+                    await SendPendingDocumentsAsync();
+                    break;
+                case "documentChanged":
+                    Text = body.GetProperty("fileName").GetString() ?? "ReaMD";
+                    break;
+                case "documentClosed":
+                    CloseDocument(body.GetProperty("documentID").GetString() ?? "");
+                    break;
+                case "preferencesChanged":
+                    SavePreferences(body);
+                    break;
+                case "toggleZoom":
+                    WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+                    break;
+                case "openFiles":
+                    OpenFiles();
+                    break;
+                case "openExternalURL":
+                    OpenExternalURL(body.GetProperty("href").GetString() ?? "");
+                    break;
+            }
+        }
+        catch (Exception error)
+        {
+            Debug.WriteLine($"ReaMD bridge error: {error.Message}");
+        }
+    }
+
+    private async void CoreWebView2_WebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs args)
+    {
+        try
+        {
+            var content = await roots.ReadAsync(args.Request.Uri);
+            var stream = new ManagedStream(new MemoryStream(content.Data, writable: false));
+            args.Response = webView.CoreWebView2.Environment.CreateWebResourceResponse(
+                stream,
+                200,
+                "OK",
+                $"Content-Type: {content.MimeType}\r\nContent-Length: {content.Data.Length}");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            args.Response = webView.CoreWebView2.Environment.CreateWebResourceResponse(null, 403, "Forbidden", "");
+        }
+        catch (FileNotFoundException)
+        {
+            args.Response = webView.CoreWebView2.Environment.CreateWebResourceResponse(null, 404, "Not Found", "");
+        }
+        catch (Exception)
+        {
+            args.Response = webView.CoreWebView2.Environment.CreateWebResourceResponse(null, 500, "Error", "");
+        }
+    }
+
+    private void OpenFiles()
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Title = "打开 Markdown 文档",
+            Filter = "Markdown 文件 (*.md;*.markdown)|*.md;*.markdown",
+            Multiselect = true,
+        };
+        if (dialog.ShowDialog(this) == DialogResult.OK) _ = OpenDocumentsAsync(dialog.FileNames);
+    }
+
+    private void OpenFolder()
+    {
+        using var dialog = new FolderBrowserDialog { Description = "授权并打开 Markdown 文件夹" };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        string[] documents = Directory.GetFiles(dialog.SelectedPath)
+            .Where(path => new[] { ".md", ".markdown" }.Contains(Path.GetExtension(path).ToLowerInvariant()))
+            .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (documents.Length == 0)
+        {
+            ShowError("所选文件夹中没有 Markdown 文件", dialog.SelectedPath);
+            return;
+        }
+        _ = OpenDocumentsAsync(documents, dialog.SelectedPath);
+    }
+
+    private async Task OpenDocumentsAsync(IEnumerable<string> paths, string? folderURL = null)
+    {
+        foreach (string path in paths)
+        {
+            string documentID = Path.GetFullPath(path);
+            if (!loadingDocumentIDs.Add(documentID)) continue;
+            bool isNewDocument = !openedDocuments.ContainsKey(documentID);
+            try
+            {
+                string source = await ReadMarkdownAsync(documentID);
+                if (openedDocuments.TryGetValue(documentID, out var existing))
+                {
+                    var updated = existing with
+                    {
+                        FileName = Path.GetFileName(documentID),
+                        Source = source,
+                        FolderURL = existing.FolderURL ?? folderURL,
+                    };
+                    openedDocuments[documentID] = updated;
+                    UpsertPendingDocument(updated);
+                }
+                else
+                {
+                    var document = new NativeDocument(
+                        documentID,
+                        Path.GetFileName(documentID),
+                        source,
+                        roots.RegisterDocumentRoot(documentID),
+                        folderURL);
+                    openedDocuments[documentID] = document;
+                    UpsertPendingDocument(document);
+                }
+            }
+            catch (Exception error)
+            {
+                ShowError(error.Message, documentID);
+            }
+            finally
+            {
+                loadingDocumentIDs.Remove(documentID);
+            }
+        }
+        await SendPendingDocumentsAsync();
+    }
+
+    private static async Task<string> ReadMarkdownAsync(string path)
+    {
+        string extension = Path.GetExtension(path).ToLowerInvariant();
+        if (extension is not (".md" or ".markdown")) throw new InvalidDataException("仅支持 .md 和 .markdown 文件");
+        return await Task.Run(() =>
+        {
+            var file = new FileInfo(path);
+            if (file.Length > 20 * 1024 * 1024) throw new InvalidDataException("文件超过 20 MiB 大小上限");
+            return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true)
+                .GetString(File.ReadAllBytes(path))
+                .TrimStart('\uFEFF');
+        });
+    }
+
+    private void UpsertPendingDocument(NativeDocument document)
+    {
+        int index = pendingDocuments.FindIndex(item => item.DocumentID == document.DocumentID);
+        if (index >= 0) pendingDocuments[index] = document;
+        else pendingDocuments.Add(document);
+    }
+
+    private async Task SendPendingDocumentsAsync()
+    {
+        if (!webReady || pendingDocuments.Count == 0) return;
+        var documents = pendingDocuments.Select(document => document.ToJsonObject()).ToArray();
+        pendingDocuments.Clear();
+        string json = JsonSerializer.Serialize(documents);
+        await webView.CoreWebView2.ExecuteScriptAsync($"window.mdReaderOpenDocuments({json})");
+        if (smokeTest && openedDocuments.Count > 0)
+        {
+            Console.WriteLine("ReaMD smoke test document opened");
+            var timer = new System.Windows.Forms.Timer { Interval = 1500 };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                timer.Dispose();
+                Close();
+            };
+            timer.Start();
+        }
+    }
+
+    private void CloseDocument(string documentID)
+    {
+        if (!openedDocuments.Remove(documentID, out var document)) return;
+        roots.ReleaseDocumentRoot(document.BaseURL);
+    }
+
+    private void SavePreferences(JsonElement body)
+    {
+        var next = new ReaderPreferences
+        {
+            Theme = body.GetProperty("theme").GetString() ?? "system",
+            FontSize = body.GetProperty("fontSize").GetInt32(),
+            LineWidth = body.GetProperty("lineWidth").GetString() ?? "comfortable",
+        };
+        next.Save(preferencesPath);
+    }
+
+    private void OpenExternalURL(string href)
+    {
+        if (!Uri.TryCreate(href, UriKind.Absolute, out var url) ||
+            (url.Scheme != Uri.UriSchemeHttp && url.Scheme != Uri.UriSchemeHttps)) return;
+        var response = MessageBox.Show(
+            $"即将在系统浏览器中打开：\n\n{url.AbsoluteUri}",
+            "打开外部链接？",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Information);
+        if (response == DialogResult.Yes) Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true });
+    }
+
+    private void ShowError(string message, string path)
+    {
+        MessageBox.Show(this, $"{Path.GetFileName(path)}\n\n{message}", "无法打开文档", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    }
+
+    private void MainForm_DragEnter(object? sender, DragEventArgs args)
+    {
+        args.Effect = args.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+    }
+
+    private void MainForm_DragDrop(object? sender, DragEventArgs args)
+    {
+        if (args.Data.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length == 0) return;
+        string? folder = paths.Length == 1 && Directory.Exists(paths[0]) ? paths[0] : null;
+        if (folder is not null)
+        {
+            string[] documents = Directory.GetFiles(folder)
+                .Where(path => new[] { ".md", ".markdown" }.Contains(Path.GetExtension(path).ToLowerInvariant()))
+                .ToArray();
+            _ = OpenDocumentsAsync(documents, folder);
+        }
+        else
+        {
+            _ = OpenDocumentsAsync(paths);
+        }
+    }
+
+    private void MainForm_KeyDown(object? sender, KeyEventArgs args)
+    {
+        if (!args.Control) return;
+        switch (args.KeyCode)
+        {
+            case Keys.O:
+                OpenFiles();
+                break;
+            case Keys.F:
+                _ = webView.CoreWebView2.ExecuteScriptAsync("window.mdReaderOpenSearch()");
+                break;
+            case Keys.W:
+                _ = webView.CoreWebView2.ExecuteScriptAsync("window.mdReaderCloseTab()");
+                break;
+            case Keys.B:
+                _ = webView.CoreWebView2.ExecuteScriptAsync("window.mdReaderToggleSidebar()");
+                break;
+            case Keys.OemPlus:
+            case Keys.Add:
+                _ = webView.CoreWebView2.ExecuteScriptAsync("window.mdReaderChangeFontSize(1)");
+                break;
+            case Keys.OemMinus:
+            case Keys.Subtract:
+                _ = webView.CoreWebView2.ExecuteScriptAsync("window.mdReaderChangeFontSize(-1)");
+                break;
+            case Keys.D0:
+            case Keys.NumPad0:
+                _ = webView.CoreWebView2.ExecuteScriptAsync("window.mdReaderResetFontSize()");
+                break;
+            default:
+                return;
+        }
+        args.SuppressKeyPress = true;
+    }
+}

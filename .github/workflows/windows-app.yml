@@ -1,0 +1,67 @@
+name: Build Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish Windows x64 app
+        shell: pwsh
+        run: |
+          dotnet publish windows/ReaMD/ReaMD.csproj `
+            --configuration Release `
+            --runtime win-x64 `
+            --self-contained true `
+            --output build/windows-x64 `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true
+
+      - name: Install WebView2 Runtime
+        shell: pwsh
+        run: choco install webview2-runtime --yes --no-progress
+
+      - name: Smoke test document opening
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/test-docs | Out-Null
+          @'
+          # Windows 原生文件验收
+
+          这是一份用于验证 ReaMD 文件读取和 Markdown 渲染的文档。
+
+          ```mermaid
+          flowchart LR
+            A[打开文件] --> B[显示正文]
+          ```
+          '@ | Set-Content -Encoding utf8 build/test-docs/welcome.md
+          & "$PWD/build/windows-x64/ReaMD.exe" --smoke-test "$PWD/build/test-docs/welcome.md"
+          if ($LASTEXITCODE -ne 0) { throw "ReaMD smoke test failed with exit code $LASTEXITCODE" }
+
+      - name: Package Windows app
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows-x64/* -DestinationPath build/ReaMD-windows-x64.zip -Force
+
+      - name: Upload Windows app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReaMD-windows-x64
+          path: build/ReaMD-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30

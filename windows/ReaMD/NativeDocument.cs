@@ -1,0 +1,56 @@
+using System.Text.Json;
+
+namespace ReaMD;
+
+public sealed record NativeDocument(
+    string DocumentID,
+    string FileName,
+    string Source,
+    string BaseURL,
+    string? FolderURL)
+{
+    public Dictionary<string, object?> ToJsonObject() => new()
+    {
+        ["documentID"] = DocumentID,
+        ["fileName"] = FileName,
+        ["source"] = Source,
+        ["baseURL"] = BaseURL,
+    };
+}
+
+public sealed record ReaderPreferences
+{
+    public string Theme { get; init; } = "system";
+    public int FontSize { get; init; } = 16;
+    public string LineWidth { get; init; } = "comfortable";
+
+    public static ReaderPreferences Load(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return new ReaderPreferences();
+            var preferences = JsonSerializer.Deserialize<ReaderPreferences>(File.ReadAllText(path));
+            if (preferences is null) return new ReaderPreferences();
+            return new ReaderPreferences
+            {
+                Theme = new[] { "system", "light", "dark", "sepia" }.Contains(preferences.Theme) ? preferences.Theme : "system",
+                FontSize = preferences.FontSize is >= 15 and <= 24 ? preferences.FontSize : 16,
+                LineWidth = preferences.LineWidth is "compact" ? "compact" : "comfortable",
+            };
+        }
+        catch (JsonException)
+        {
+            return new ReaderPreferences();
+        }
+        catch (IOException)
+        {
+            return new ReaderPreferences();
+        }
+    }
+
+    public void Save(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, JsonSerializer.Serialize(this));
+    }
+}
