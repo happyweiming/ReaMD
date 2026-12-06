@@ -51,8 +51,14 @@ jobs:
           ```
           '@ | Set-Content -Encoding utf8 build/test-docs/welcome.md
           $env:REAMD_ERROR_LOG = "$PWD/build/windows-error.log"
-          & "$PWD/build/windows-x64/ReaMD.exe" --smoke-test "$PWD/build/test-docs/welcome.md" > build/windows-smoke.log 2>&1
-          $exitCode = $LASTEXITCODE
+          $process = Start-Process `
+            -FilePath "$PWD/build/windows-x64/ReaMD.exe" `
+            -ArgumentList @('--smoke-test', "$PWD/build/test-docs/welcome.md") `
+            -Wait `
+            -PassThru `
+            -RedirectStandardOutput "$PWD/build/windows-smoke.log" `
+            -RedirectStandardError "$PWD/build/windows-error-console.log"
+          $exitCode = $process.ExitCode
           Get-Content build/windows-smoke.log
           if (Test-Path build/windows-error.log) { Get-Content build/windows-error.log }
           Write-Output "EXIT_CODE=$exitCode"
@@ -66,6 +72,7 @@ jobs:
           path: |
             build/windows-smoke.log
             build/windows-error.log
+            build/windows-error-console.log
           if-no-files-found: warn
           retention-days: 14
 
