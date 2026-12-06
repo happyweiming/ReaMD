@@ -171,16 +171,6 @@ svg {
   display: none;
 }
 
-.empty-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--text-primary);
-  color: var(--bg-content);
-  font-weight: 700;
-  letter-spacing: -0.5px;
-}
-
 .icon-button {
   display: inline-flex;
   align-items: center;
@@ -568,12 +558,11 @@ svg {
   text-align: center;
 }
 
-.empty-mark {
-  width: 52px;
-  height: 52px;
-  margin-bottom: 20px;
-  border-radius: var(--radius-large);
-  font-size: 20px;
+.markdown-body .empty-logo {
+  width: 64px;
+  height: 64px;
+  margin: 0 0 20px;
+  border-radius: 14px;
 }
 
 .empty-state h1 {

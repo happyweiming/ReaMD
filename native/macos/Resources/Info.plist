@@ -10,6 +10,8 @@
     <string>MarkdownReader</string>
     <key>CFBundleIdentifier</key>
     <string>com.liweiming.markdownreader</string>
+    <key>CFBundleIconFile</key>
+    <string>MDReader.icns</string>
     <key>CFBundleName</key>
     <string>MD Reader</string>
     <key>CFBundlePackageType</key>

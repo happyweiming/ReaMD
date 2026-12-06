@@ -10,7 +10,7 @@ if [[ "$CONFIG" != "debug" && "$CONFIG" != "release" ]]; then
   exit 1
 fi
 
-for tool in swift codesign hdiutil; do
+for tool in swift codesign hdiutil sips iconutil; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "缺少工具：$tool。请在 macOS 上安装 Xcode 或 Command Line Tools。" >&2
     exit 1
@@ -27,13 +27,21 @@ APP="$ROOT/build/MarkdownReader.app"
 CONTENTS="$APP/Contents"
 DMG_ROOT="$ROOT/build/dmg-root"
 DMG_PATH="$ROOT/build/MD-Reader-$VERSION-arm64.dmg"
+ICONSET="$ROOT/build/MDReader.iconset"
+ICON_SOURCE="$ROOT/assets/md-reader-icon-1024.png"
 
-rm -rf "$APP" "$DMG_ROOT"
+rm -rf "$APP" "$DMG_ROOT" "$ICONSET"
 rm -f "$DMG_PATH"
-mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$DMG_ROOT"
+mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$DMG_ROOT" "$ICONSET"
 cp "$BIN_DIR/MarkdownReader" "$CONTENTS/MacOS/MarkdownReader"
 cp "$ROOT/native/macos/Resources/Info.plist" "$CONTENTS/Info.plist"
 cp -R "$ROOT/native/macos/Sources/MarkdownReader/Resources/Web/" "$CONTENTS/Resources/Web/"
+for size in 16 32 128 256 512; do
+  retina_size=$((size * 2))
+  sips -z "$size" "$size" "$ICON_SOURCE" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+  sips -z "$retina_size" "$retina_size" "$ICON_SOURCE" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$CONTENTS/Resources/MDReader.icns"
 codesign --force --sign - --entitlements "$ROOT/native/macos/Resources/Entitlements.plist" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 plutil -lint "$CONTENTS/Info.plist"

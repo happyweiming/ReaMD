@@ -189,10 +189,10 @@ function showEmptyState() {
   elements.article.replaceChildren();
   const section = document.createElement("section");
   section.className = "empty-state";
-  const mark = document.createElement("span");
-  mark.className = "empty-mark";
-  mark.setAttribute("aria-hidden", "true");
-  mark.textContent = "M↓";
+  const mark = document.createElement("img");
+  mark.className = "empty-logo";
+  mark.src = "./assets/logo.svg";
+  mark.alt = "";
   const heading = document.createElement("h1");
   heading.textContent = "安静地阅读 Markdown";
   const description = document.createElement("p");
