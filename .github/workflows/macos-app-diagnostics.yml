@@ -20,7 +20,8 @@ jobs:
         run: |
           chmod +x scripts/*.sh scripts/*.command
           scripts/build-mac-dmg.sh
-          open build/MarkdownReader.app
+          build/MarkdownReader.app/Contents/MacOS/MarkdownReader > build/app-output.log 2>&1 &
+          echo $! > build/app.pid
           sleep 10
 
       - name: Open a document with a relative image
@@ -75,6 +76,7 @@ jobs:
           name: MD-Reader-diagnostics
           path: |
             build/diagnostics.txt
+            build/app-output.log
             build/md-reader-screen.png
             build/md-reader-document.png
           if-no-files-found: warn
