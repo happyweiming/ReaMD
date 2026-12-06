@@ -41,7 +41,7 @@ public sealed class MainForm : Form
         if (File.Exists(iconPath)) Icon = new Icon(iconPath);
 
         Controls.Add(webView);
-        webView.CreationProperties.IsInPrivateModeEnabled = true;
+        webView.CreationProperties = new CoreWebView2CreationProperties { IsInPrivateModeEnabled = true };
         Shown += async (_, _) => await InitializeAsync();
         DragEnter += MainForm_DragEnter;
         DragDrop += MainForm_DragDrop;
