@@ -420,6 +420,10 @@ function activateDocument(id) {
 }
 
 function closeDocument(id) {
+  const tab = store.tabs.find((item) => item.id === id);
+  if (tab?.documentID) {
+    window.webkit?.messageHandlers?.documentClosed?.postMessage({ documentID: tab.documentID });
+  }
   store.close(id);
   renderActiveDocument();
 }
@@ -643,6 +647,7 @@ window.mdReaderOpenDocuments = (documents) => {
       throw new TypeError("Invalid native document");
     }
     store.addDocument(document.fileName, document.source, {
+      documentID: typeof document.documentID === "string" ? document.documentID : null,
       baseURL: typeof document.baseURL === "string" ? document.baseURL : null,
     });
   }
@@ -679,4 +684,4 @@ if (!window.mdReaderNative) {
   store.activate(store.tabs[0].id);
 }
 renderActiveDocument();
-window.webkit?.messageHandlers?.ready?.postMessage({});
+window.webkit?.messageHandlers?.ready?.postMessage({ generation: window.mdReaderNative?.generation });

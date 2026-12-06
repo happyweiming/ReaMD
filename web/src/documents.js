@@ -13,8 +13,22 @@ export class DocumentStore {
   }
 
   addDocument(fileName, source, options = {}) {
+    const documentID = options.documentID ?? null;
+    if (documentID) {
+      const existing = this.tabs.find((tab) => tab.documentID === documentID);
+      if (existing) {
+        existing.fileName = fileName;
+        existing.source = source;
+        existing.baseURL = options.baseURL ?? null;
+        existing.headings = [];
+        existing.currentHeadingId = null;
+        this.activeId = existing.id;
+        return existing;
+      }
+    }
     const tab = {
       id: createId(),
+      documentID,
       fileName,
       source,
       baseURL: options.baseURL ?? null,

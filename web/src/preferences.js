@@ -5,7 +5,7 @@ const WIDTHS = new Set(["compact", "comfortable"]);
 export function loadPreferences() {
   const defaults = { fontSize: 16, lineWidth: "comfortable", theme: "system" };
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+    const stored = window.mdReaderNative?.preferences ?? JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
     if (!stored || typeof stored !== "object") {
       return defaults;
     }
@@ -24,6 +24,7 @@ export function loadPreferences() {
 export function savePreferences(preferences) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+    window.webkit?.messageHandlers?.preferencesChanged?.postMessage(preferences);
   } catch {
     return false;
   }

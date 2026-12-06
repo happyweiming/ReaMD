@@ -3,12 +3,14 @@ import UniformTypeIdentifiers
 import WebKit
 
 struct NativeDocument {
+    let documentID: String
     let fileName: String
     let source: String
     let baseURL: String
+    let folderURL: URL?
 
     var jsonObject: [String: Any] {
-        ["fileName": fileName, "source": source, "baseURL": baseURL]
+        ["documentID": documentID, "fileName": fileName, "source": source, "baseURL": baseURL]
     }
 }
 
@@ -16,6 +18,7 @@ enum DocumentError: LocalizedError {
     case unsupportedFile
     case invalidEncoding
     case noMarkdownFiles
+    case fileTooLarge
 
     var errorDescription: String? {
         switch self {
@@ -25,6 +28,8 @@ enum DocumentError: LocalizedError {
             "文件无法按 UTF-8 解码"
         case .noMarkdownFiles:
             "所选文件夹中没有 Markdown 文件"
+        case .fileTooLarge:
+            "文件超过 20 MiB 大小上限"
         }
     }
 }
@@ -33,7 +38,12 @@ enum DocumentError: LocalizedError {
 final class MainWindowController: NSWindowController {
     private let assetSchemeHandler = WebAssetSchemeHandler()
     private var pendingDocuments: [NativeDocument] = []
-    private var securityScopedURLs: [URL] = []
+    private var openedDocuments: [String: NativeDocument] = [:]
+    private var loadingDocumentIDs: Set<String> = []
+    private var securityScopes: [String: (url: URL, references: Int)] = [:]
+    private var errorQueue: [(error: Error, url: URL)] = []
+    private var isPresentingError = false
+    private var loadGeneration = 0
     private var webReady = false
 
     private lazy var webView: WKWebView = {
@@ -41,16 +51,12 @@ final class MainWindowController: NSWindowController {
         configuration.websiteDataStore = .nonPersistent()
         configuration.setURLSchemeHandler(assetSchemeHandler, forURLScheme: "mdreader")
 
-        let nativeMarker = WKUserScript(
-            source: "window.mdReaderNative = { platform: 'macOS' }; document.documentElement.classList.add('md-native');",
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
-        )
-        configuration.userContentController.addUserScript(nativeMarker)
         let messageHandler = WeakScriptMessageHandler(delegate: self)
         configuration.userContentController.add(messageHandler, name: "ready")
         configuration.userContentController.add(messageHandler, name: "openFiles")
         configuration.userContentController.add(messageHandler, name: "documentChanged")
+        configuration.userContentController.add(messageHandler, name: "documentClosed")
+        configuration.userContentController.add(messageHandler, name: "preferencesChanged")
         configuration.userContentController.add(messageHandler, name: "toggleZoom")
         configuration.userContentController.add(messageHandler, name: "openExternalURL")
 
@@ -81,30 +87,156 @@ final class MainWindowController: NSWindowController {
         super.init(coder: coder)
     }
 
-    func openDocuments(urls: [URL]) {
+    func openDocuments(urls: [URL], folderURL: URL? = nil) {
         NSLog("Markdown Reader opening documents: \(urls.count)")
+        Task { @MainActor [weak self] in
+            await self?.loadDocuments(urls, folderURL: folderURL)
+        }
+    }
+
+    private func loadDocuments(_ urls: [URL], folderURL: URL?) async {
         for url in urls {
+            let documentID = canonicalDocumentID(for: url)
+            guard !loadingDocumentIDs.contains(documentID) else { continue }
+            loadingDocumentIDs.insert(documentID)
+            let isNewDocument = openedDocuments[documentID] == nil
+            if isNewDocument {
+                if let folderURL {
+                    retainSecurityScope(for: folderURL)
+                }
+                retainSecurityScope(for: url)
+            }
+
             do {
-                pendingDocuments.append(try loadDocument(from: url))
+                let source = try await readMarkdown(from: url)
+                if let existing = openedDocuments[documentID] {
+                    let updated = NativeDocument(
+                        documentID: documentID,
+                        fileName: url.lastPathComponent,
+                        source: source,
+                        baseURL: existing.baseURL,
+                        folderURL: existing.folderURL
+                    )
+                    openedDocuments[documentID] = updated
+                    upsertPendingDocument(updated)
+                } else {
+                    let document = NativeDocument(
+                        documentID: documentID,
+                        fileName: url.lastPathComponent,
+                        source: source,
+                        baseURL: assetSchemeHandler.registerDocumentRoot(for: url),
+                        folderURL: folderURL
+                    )
+                    openedDocuments[documentID] = document
+                    upsertPendingDocument(document)
+                }
             } catch {
+                if isNewDocument {
+                    releaseSecurityScope(for: url)
+                    if let folderURL {
+                        releaseSecurityScope(for: folderURL)
+                    }
+                }
                 presentError(error, for: url)
             }
+            loadingDocumentIDs.remove(documentID)
         }
         flushPendingDocuments()
+    }
+
+    private func readMarkdown(from url: URL) async throws -> String {
+        guard ["md", "markdown"].contains(url.pathExtension.lowercased()) else {
+            throw DocumentError.unsupportedFile
+        }
+        let data = try await Task.detached(priority: .userInitiated) {
+            let values = try url.resourceValues(forKeys: [.fileSizeKey])
+            if (values.fileSize ?? 0) > 20 * 1024 * 1024 {
+                throw DocumentError.fileTooLarge
+            }
+            return try Data(contentsOf: url)
+        }.value
+        guard var source = String(data: data, encoding: .utf8) else {
+            throw DocumentError.invalidEncoding
+        }
+        if source.hasPrefix("\u{FEFF}") {
+            source.removeFirst()
+        }
+        return source
+    }
+
+    private func upsertPendingDocument(_ document: NativeDocument) {
+        if let index = pendingDocuments.firstIndex(where: { $0.documentID == document.documentID }) {
+            pendingDocuments[index] = document
+        } else {
+            pendingDocuments.append(document)
+        }
+    }
+
+    private func canonicalDocumentID(for url: URL) -> String {
+        url.resolvingSymlinksInPath().standardizedFileURL.path
+    }
+
+    private func retainSecurityScope(for url: URL) {
+        let key = canonicalDocumentID(for: url)
+        if var entry = securityScopes[key] {
+            entry.references += 1
+            securityScopes[key] = entry
+            return
+        }
+        if url.startAccessingSecurityScopedResource() {
+            securityScopes[key] = (url, 1)
+        }
+    }
+
+    private func releaseSecurityScope(for url: URL) {
+        let key = canonicalDocumentID(for: url)
+        guard var entry = securityScopes[key] else { return }
+        entry.references -= 1
+        if entry.references > 0 {
+            securityScopes[key] = entry
+            return
+        }
+        entry.url.stopAccessingSecurityScopedResource()
+        securityScopes.removeValue(forKey: key)
     }
 
     func handleScriptMessage(_ message: WKScriptMessage) {
         switch message.name {
         case "ready":
+            guard let body = message.body as? [String: Any],
+                  let generation = body["generation"] as? Int,
+                  generation == loadGeneration else { return }
             NSLog("Markdown Reader web application ready")
             webReady = true
             flushPendingDocuments()
+        case "preferencesChanged":
+            guard let body = message.body as? [String: Any],
+                  let fontSize = body["fontSize"] as? Int,
+                  (15...24).contains(fontSize),
+                  let lineWidth = body["lineWidth"] as? String,
+                  ["compact", "comfortable"].contains(lineWidth),
+                  let theme = body["theme"] as? String,
+                  ["system", "light", "dark", "sepia"].contains(theme) else { return }
+            let defaults = UserDefaults.standard
+            defaults.set(fontSize, forKey: "readingFontSize")
+            defaults.set(lineWidth, forKey: "readingLineWidth")
+            defaults.set(theme, forKey: "readingTheme")
         case "openFiles":
             openFiles(nil)
         case "documentChanged":
             guard let body = message.body as? [String: Any],
                   let fileName = body["fileName"] as? String else { return }
             window?.title = fileName
+        case "documentClosed":
+            guard let body = message.body as? [String: Any],
+                  let documentID = body["documentID"] as? String,
+                  let document = openedDocuments.removeValue(forKey: documentID) else { return }
+            assetSchemeHandler.releaseDocumentRoot(document.baseURL)
+            releaseSecurityScope(for: URL(fileURLWithPath: document.documentID))
+            if let folderURL = document.folderURL {
+                releaseSecurityScope(for: folderURL)
+            }
+            NSLog("Markdown Reader document closed; roots=\(assetSchemeHandler.documentRootCount), references=\(assetSchemeHandler.documentReferenceCount), scopes=\(securityScopes.count)")
         case "toggleZoom":
             window?.zoom(nil)
         case "openExternalURL":
@@ -154,22 +286,22 @@ final class MainWindowController: NSWindowController {
 
     func openFolder(url: URL) {
         NSLog("Markdown Reader opening folder")
-        let accessing = url.startAccessingSecurityScopedResource()
-        if accessing {
-            securityScopedURLs.append(url)
+        do {
+            let contents = try FileManager.default.contentsOfDirectory(
+                at: url,
+                includingPropertiesForKeys: nil
+            )
+            let documents = contents
+                .filter { ["md", "markdown"].contains($0.pathExtension.lowercased()) }
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            if documents.isEmpty {
+                presentError(DocumentError.noMarkdownFiles, for: url)
+                return
+            }
+            openDocuments(urls: documents, folderURL: url)
+        } catch {
+            presentError(error, for: url)
         }
-        let contents = (try? FileManager.default.contentsOfDirectory(
-            at: url,
-            includingPropertiesForKeys: nil
-        )) ?? []
-        let documents = contents
-            .filter { ["md", "markdown"].contains($0.pathExtension.lowercased()) }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        if documents.isEmpty {
-            presentError(DocumentError.noMarkdownFiles, for: url)
-            return
-        }
-        openDocuments(urls: documents)
     }
 
     @objc func closeDocument(_ sender: Any?) {
@@ -223,6 +355,7 @@ final class MainWindowController: NSWindowController {
 
     private func loadWebApplication() {
         webReady = false
+        loadGeneration += 1
         guard let webRoot = Bundle.main.resourceURL?.appendingPathComponent("Web")
                 ?? Bundle.module.resourceURL?.appendingPathComponent("Web") else {
             presentError(DocumentError.unsupportedFile, for: URL(fileURLWithPath: "Web"))
@@ -232,32 +365,52 @@ final class MainWindowController: NSWindowController {
             presentError(DocumentError.unsupportedFile, for: webRoot)
             return
         }
+        webView.configuration.userContentController.removeAllUserScripts()
+        webView.configuration.userContentController.addUserScript(makeNativeScript())
         webView.load(URLRequest(url: indexURL))
+
+        let generation = loadGeneration
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self, loadGeneration == generation, !webReady else { return }
+            presentLoadingError("页面桥接初始化超时，请重试。")
+        }
     }
 
-    private func loadDocument(from url: URL) throws -> NativeDocument {
-        guard ["md", "markdown"].contains(url.pathExtension.lowercased()) else {
-            throw DocumentError.unsupportedFile
-        }
+    private func makeNativeScript() -> WKUserScript {
+        let defaults = UserDefaults.standard
+        let fontSize = defaults.object(forKey: "readingFontSize") == nil
+            ? 16
+            : defaults.integer(forKey: "readingFontSize")
+        let storedWidth = defaults.string(forKey: "readingLineWidth")
+        let lineWidth = storedWidth == "compact" ? "compact" : "comfortable"
+        let storedTheme = defaults.string(forKey: "readingTheme") ?? "system"
+        let theme = ["system", "light", "dark", "sepia"].contains(storedTheme) ? storedTheme : "system"
+        let source = "window.mdReaderNative = { platform: 'macOS', generation: \(loadGeneration), preferences: { theme: '\(theme)', fontSize: \(fontSize), lineWidth: '\(lineWidth)' } }; document.documentElement.classList.add('md-native');"
+        return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+    }
 
-        let accessing = url.startAccessingSecurityScopedResource()
-        if accessing {
-            securityScopedURLs.append(url)
+    private func restoreWebApplication() {
+        for document in openedDocuments.values {
+            upsertPendingDocument(document)
         }
+        loadWebApplication()
+    }
 
-        let data = try Data(contentsOf: url)
-        guard var source = String(data: data, encoding: .utf8) else {
-            throw DocumentError.invalidEncoding
+    private func presentLoadingError(_ message: String) {
+        guard let window else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "阅读器加载失败"
+        alert.informativeText = message
+        alert.addButton(withTitle: "重试")
+        alert.addButton(withTitle: "退出")
+        alert.beginSheetModal(for: window) { response in
+            if response == .alertFirstButtonReturn {
+                self.restoreWebApplication()
+            } else {
+                NSApplication.shared.terminate(nil)
+            }
         }
-        if source.hasPrefix("\u{FEFF}") {
-            source.removeFirst()
-        }
-
-        return NativeDocument(
-            fileName: url.lastPathComponent,
-            source: source,
-            baseURL: assetSchemeHandler.registerDocumentRoot(for: url)
-        )
     }
 
     private func flushPendingDocuments() {
@@ -288,12 +441,28 @@ final class MainWindowController: NSWindowController {
 
     private func presentError(_ error: Error, for url: URL) {
         NSLog("Markdown Reader error opening document: \((error as NSError).code)")
+        errorQueue.append((error, url))
+        presentNextError()
+    }
+
+    private func presentNextError() {
+        guard !isPresentingError, !errorQueue.isEmpty else { return }
+        let (error, url) = errorQueue.removeFirst()
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "无法打开 \(url.lastPathComponent)"
         alert.informativeText = error.localizedDescription
         alert.addButton(withTitle: "好")
-        alert.runModal()
+        guard let window else {
+            alert.runModal()
+            presentNextError()
+            return
+        }
+        isPresentingError = true
+        alert.beginSheetModal(for: window) { _ in
+            self.isPresentingError = false
+            self.presentNextError()
+        }
     }
 }
 
@@ -308,14 +477,22 @@ extension MainWindowController: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        NSLog("Markdown Reader navigation failed: \((error as NSError).code)")
+        handleNavigationError(error)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        NSLog("Markdown Reader provisional navigation failed: \((error as NSError).code)")
+        handleNavigationError(error)
+    }
+
+    private func handleNavigationError(_ error: Error) {
+        let nsError = error as NSError
+        NSLog("Markdown Reader navigation failed: \(nsError.code)")
+        guard !(nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled) else { return }
+        presentLoadingError(nsError.localizedDescription)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         NSLog("Markdown Reader WebContent process terminated")
+        restoreWebApplication()
     }
 }
