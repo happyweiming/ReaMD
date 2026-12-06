@@ -43,7 +43,7 @@ The DMG is generated under `build/`.
 
 ### Windows
 
-Requirements: .NET 8 SDK and WebView2 Runtime.
+Requirements: .NET 10 SDK and WebView2 Runtime.
 
 ```powershell
 dotnet publish windows/ReaMD/ReaMD.csproj `
@@ -59,7 +59,7 @@ dotnet publish windows/ReaMD/ReaMD.csproj `
 
 - Markdown files and individual local images are limited to **20 MiB**.
 - Mermaid support currently covers `flowchart` and `graph`.
-- A single-file selection grants access to that file. Choose **Open Folder** when relative images need access to the containing folder.
+- A single-file selection grants access to that file. On macOS choose **Open Folder** when relative images need access to the containing folder; on Windows use **Ctrl+Shift+O** or drag the folder onto the window.
 - WebContent/process recovery restores open documents, not transient search terms or scroll positions.
 - ReaMD does not upload documents. External HTTP/HTTPS links open only after confirmation.
 

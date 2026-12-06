@@ -2,7 +2,7 @@
 
 ## 技术路线
 
-Windows 版使用 .NET 8 WinForms 和 Microsoft Edge WebView2，与 macOS 版共享 `web/` 中的 Markdown 解析、Mermaid、搜索、目录、主题和标签逻辑。未使用 Electron。
+Windows 版使用 .NET 10 WinForms 和 Microsoft Edge WebView2，与 macOS 版共享 `web/` 中的 Markdown 解析、Mermaid、搜索、目录、主题和标签逻辑。未使用 Electron。
 
 官方依据：
 
@@ -13,7 +13,11 @@ Windows 版使用 .NET 8 WinForms 和 Microsoft Edge WebView2，与 macOS 版共
 
 ## 本地资源
 
-`CoreWebView2CustomSchemeRegistration("mdreader")` 注册带 authority 的安全自定义协议，应用从 `mdreader://app/index.html` 启动。`WebResourceRequested` 仅拦截该协议，并校验资源根、路径归属、重解析点和 20 MiB 上限。文档同目录共享引用计数资源根，关闭标签时释放。
+`CoreWebView2CustomSchemeRegistration("mdreader")` 注册带 authority 的安全自定义协议，应用从 `mdreader://app/index.html` 启动。`WebResourceRequested` 仅拦截该协议，并逐级解析目录链接、校验真实路径归属和 20 MiB 上限。文档同目录共享引用计数资源根，关闭标签时释放。资源响应使用文件流，避免完整内存副本。
+
+原生导航仅允许 `mdreader:`，禁止默认弹窗、下载、右键菜单和 DevTools。WebView2 使用 InPrivate 配置；偏好由原生 JSON 单独保存。渲染进程失败时自动恢复文档，浏览器进程失败时提示重试。
+
+单元测试位于 `windows/ReaMD.Tests`，覆盖同目录资源共享、引用释放和 junction 越界拒绝。
 
 ## 桥接
 

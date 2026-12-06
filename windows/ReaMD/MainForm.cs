@@ -41,6 +41,7 @@ public sealed class MainForm : Form
         if (File.Exists(iconPath)) Icon = new Icon(iconPath);
 
         Controls.Add(webView);
+        webView.CreationProperties.IsInPrivateModeEnabled = true;
         Shown += async (_, _) => await InitializeAsync();
         DragEnter += MainForm_DragEnter;
         DragDrop += MainForm_DragDrop;
@@ -88,15 +89,24 @@ public sealed class MainForm : Form
             await webView.EnsureCoreWebView2Async(environment);
             ErrorLogger.Info("WebView2 initialized");
             webView.CoreWebView2.AddWebResourceRequestedFilter("mdreader://*", CoreWebView2WebResourceContext.All);
+            webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
+            webView.CoreWebView2.NavigationStarting += (_, args) =>
+            {
+                args.Cancel = !args.Uri.StartsWith("mdreader://", StringComparison.OrdinalIgnoreCase);
+            };
+            webView.CoreWebView2.NewWindowRequested += (_, args) => args.Handled = true;
+            webView.CoreWebView2.DownloadStarting += (_, args) => args.Cancel = true;
             webView.CoreWebView2.WebResourceRequested += CoreWebView2_WebResourceRequested;
             webView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
-            webView.CoreWebView2.ProcessFailed += (_, _) => RestoreWebApplication();
+            webView.CoreWebView2.ProcessFailed += (_, args) => HandleProcessFailed(args.ProcessFailedKind);
             await webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(BuildNativeScript());
             ErrorLogger.Info("Native script installed");
             webView.CoreWebView2.NavigationCompleted += async (_, args) =>
             {
                 ErrorLogger.Info($"Navigation completed: {args.IsSuccess}");
-                if (args.IsSuccess)
+                if (args.IsSuccess && (smokeTest || ErrorLogger.Enabled))
                 {
                     string state = await webView.CoreWebView2.ExecuteScriptAsync(
                         "JSON.stringify({native:Boolean(window.mdReaderNative), webkit:Boolean(window.webkit?.messageHandlers?.ready), documents:typeof window.mdReaderOpenDocuments, bridge:Boolean(window.chrome?.webview)})");
@@ -155,6 +165,19 @@ public sealed class MainForm : Form
     {
         foreach (var document in openedDocuments.Values) UpsertPendingDocument(document);
         NavigateToApplication();
+    }
+
+    private void HandleProcessFailed(CoreWebView2ProcessFailedKind kind)
+    {
+        ErrorLogger.Info($"WebView2 process failed: {kind}");
+        if (kind is CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+        {
+            RestoreWebApplication();
+        }
+        else
+        {
+            ShowRetry("浏览器组件已停止，请重试。当前文档会在恢复后重新打开。");
+        }
     }
 
     private void ShowRetry(string message)
@@ -217,12 +240,12 @@ public sealed class MainForm : Form
         try
         {
             var content = await roots.ReadAsync(args.Request.Uri);
-            var stream = new ManagedStream(new MemoryStream(content.Data, writable: false));
+            var stream = new ManagedStream(content.Content);
             args.Response = webView.CoreWebView2.Environment.CreateWebResourceResponse(
                 stream,
                 200,
                 "OK",
-                $"Content-Type: {content.MimeType}\r\nContent-Length: {content.Data.Length}");
+                $"Content-Type: {content.MimeType}\r\nContent-Length: {content.Length}\r\nX-Content-Type-Options: nosniff");
         }
         catch (UnauthorizedAccessException)
         {
@@ -415,6 +438,12 @@ public sealed class MainForm : Form
     private void MainForm_KeyDown(object? sender, KeyEventArgs args)
     {
         if (!args.Control) return;
+        if (args.Shift && args.KeyCode == Keys.O)
+        {
+            OpenFolder();
+            args.SuppressKeyPress = true;
+            return;
+        }
         switch (args.KeyCode)
         {
             case Keys.O:

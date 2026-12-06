@@ -1,6 +1,6 @@
 namespace ReaMD;
 
-public sealed record ResourceContent(byte[] Data, string MimeType);
+public sealed record ResourceContent(Stream Content, long Length, string MimeType);
 
 public sealed class ResourceRoots
 {
@@ -80,7 +80,7 @@ public sealed class ResourceRoots
                 ".woff2" => "font/woff2",
                 _ => "application/octet-stream",
             };
-            return new ResourceContent(File.ReadAllBytes(target), mimeType);
+            return new ResourceContent(File.OpenRead(target), file.Length, mimeType);
         });
     }
 }
