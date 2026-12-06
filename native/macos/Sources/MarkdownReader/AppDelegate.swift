@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var windowController: MainWindowController?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        NSLog("Markdown Reader registering document open event handler")
         NSAppleEventManager.shared().setEventHandler(
             self,
             andSelector: #selector(handleOpenDocuments(_:replyEvent:)),
@@ -25,14 +26,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ event: NSAppleEventDescriptor,
         replyEvent: NSAppleEventDescriptor
     ) {
-        guard let descriptorList = event.paramDescriptor(forKeyword: keyDirectObject) else { return }
+        NSLog("Markdown Reader received document open event")
+        guard let descriptorList = event.paramDescriptor(forKeyword: keyDirectObject) else {
+            NSLog("Markdown Reader open event has no direct object")
+            return
+        }
+        NSLog("Markdown Reader open event contains \(descriptorList.numberOfItems) items")
         let urls = (0..<descriptorList.numberOfItems).compactMap { index -> URL? in
-            guard let text = descriptorList.atIndex(index + 1)?.stringValue else { return nil }
+            guard let descriptor = descriptorList.atIndex(index + 1),
+                  let text = descriptor.stringValue else {
+                NSLog("Markdown Reader could not decode open event item \(index + 1)")
+                return nil
+            }
             if let url = URL(string: text), url.scheme != nil {
                 return url
             }
             return URL(fileURLWithPath: text)
         }
+        NSLog("Markdown Reader decoded \(urls.count) document URLs")
         for url in urls where isDirectory(url) {
             windowController?.openFolder(url: url)
         }
