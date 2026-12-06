@@ -1,12 +1,12 @@
-# Markdown Reader 设计说明
+# ReaMD 设计说明
 
-状态：已完成自审修订，待用户确认
+状态：Native 0.2 与 Windows 原生实现
 
 首个里程碑：Web 0.1 可交互验收版
 
 ## 1. Objective
 
-为 MacBook M1 制作一个本地、只读、轻量的 Markdown 阅读器。最终交付物是原生 macOS 应用；Ubuntu 上运行的 Web 版本只用于快速查看效果和迭代验收，不替代原生应用。
+为 MacBook M1 和 Windows x64 用户制作一个本地、只读、轻量的 Markdown 阅读器。最终交付物是原生 macOS 与 Windows 应用；Ubuntu 上运行的 Web 版本只用于快速查看效果和迭代验收，不替代原生应用。
 
 目标用户需要同时处理多份技术文档，并希望快速定位关键词、按标题导航、查看 Mermaid 流程图，以及保留文档中的字色、高亮和代码差异。
 
