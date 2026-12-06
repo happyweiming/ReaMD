@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         replyEvent: NSAppleEventDescriptor
     ) {
         guard let descriptorList = event.paramDescriptor(forKeyword: keyDirectObject) else { return }
-        let urls = (0..<descriptorList.numberOfItems).compactMap { index in
+        let urls = (0..<descriptorList.numberOfItems).compactMap { index -> URL? in
             guard let text = descriptorList.atIndex(index + 1)?.stringValue else { return nil }
             if let url = URL(string: text), url.scheme != nil {
                 return url
