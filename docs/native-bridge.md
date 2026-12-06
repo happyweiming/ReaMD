@@ -6,6 +6,7 @@
 - 文档内容只通过本地 JavaScript 调用传递，不启动 HTTP 服务。
 - 文件读取失败与编码失败都由原生层显示错误，不向 Web 层注入空白文档。
 - 相对图片只能访问对应文档所在目录；路径穿越、越权符号链接和远程图片必须拒绝。
+- 应用自身资源从 `mdreader://app/index.html` 加载，避免 WKWebView 的 `file://` 模块访问控制导致静态空壳。
 
 ## 原生调用 Web
 
@@ -41,6 +42,12 @@
 
 ## Web 调用原生
 
+### `ready`
+
+`window.webkit.messageHandlers.ready.postMessage({})`
+
+桥接函数安装完成后发送。原生层只有收到该消息才把待打开文档交给 Web，避免冷启动时把导航完成误当成 JS 已就绪。
+
 ### `openFiles`
 
 `window.webkit.messageHandlers.openFiles.postMessage({})`
@@ -59,8 +66,12 @@ window.webkit.messageHandlers.documentChanged.postMessage({
 
 ## 原生标记
 
-原生导航完成后设置 `window.mdReaderNative = { platform: "macOS" }`。存在该标记时，`+` 按钮走原生文件面板；否则继续使用浏览器文件选择器。
+原生通过 `WKUserScript` 在文档开始加载时设置 `window.mdReaderNative = { platform: "macOS" }`。存在该标记时，`+` 按钮走原生文件面板；否则继续使用浏览器文件选择器。
 
 ## 图片 URL
 
-原生文档的相对图片通过 `new URL(relativePath, baseURL)` 解析。仅允许目标 URL 与当前 `baseURL` 同根。原生 scheme handler 再执行标准化、符号链接解析和目录归属检查。
+原生文档的相对图片通过 `new URL(relativePath, baseURL)` 解析，并在校验后将绝对地址写回 `img.src`；仅做校验而不改写地址会让 DOM 错用应用页面的基地址。仅允许目标 URL 与当前 `baseURL` 同根。原生 scheme handler 再执行标准化、符号链接解析和目录归属检查。
+
+## 外部链接
+
+Web 层将 HTTP/HTTPS 链接交给 `openExternalURL` 消息。原生层再次校验协议，显示确认框，只有用户确认后才通过 `NSWorkspace` 打开；其他协议不交给系统。

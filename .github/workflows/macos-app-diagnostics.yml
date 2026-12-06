@@ -58,12 +58,13 @@ jobs:
 
       - name: Verify document open pipeline
         run: |
-          grep -F 'Markdown Reader opening documents: ["welcome.md"]' build/app-output.log
-          grep -F 'Markdown Reader opening folder: test-docs' build/app-output.log
+          grep -F 'Markdown Reader web application ready' build/app-output.log
+          grep -F 'Markdown Reader opening documents: 1' build/app-output.log
+          grep -F 'Markdown Reader opening folder' build/app-output.log
           if grep -E 'Markdown Reader (JavaScript error:|error opening document:)' build/app-output.log; then
             exit 1
           fi
-          awk '/Markdown Reader opening folder: test-docs/ { folder = 1 } folder && /Markdown Reader resource error:/ { print; failed = 1 } END { exit failed ? 1 : 0 }' build/app-output.log
+          awk '/Markdown Reader opening folder/ { folder = 1 } folder && /Markdown Reader resource error:/ { print; failed = 1 } END { exit failed ? 1 : 0 }' build/app-output.log
 
       - name: Verify cold document launch from DMG
         run: |
@@ -73,7 +74,8 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint "$PWD/build/dmg-mount" build/MD-Reader-0.1.0-arm64.dmg
           open -n -a "$PWD/build/dmg-mount/MarkdownReader.app" --stderr "$PWD/build/cold-output.log" "$PWD/build/test-docs/welcome.md"
           sleep 10
-          grep -F 'Markdown Reader opening documents: ["welcome.md"]' build/cold-output.log
+          grep -F 'Markdown Reader web application ready' build/cold-output.log
+          grep -F 'Markdown Reader opening documents: 1' build/cold-output.log
           if grep -E 'Markdown Reader (JavaScript error:|error opening document:)' build/cold-output.log; then
             exit 1
           fi

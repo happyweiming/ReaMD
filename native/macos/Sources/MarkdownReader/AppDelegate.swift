@@ -76,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     bookmarkDataIsStale: &isStale
                 )
             } catch {
-                NSLog("Markdown Reader could not resolve a document bookmark: \(error.localizedDescription)")
+                NSLog("Markdown Reader could not resolve a document bookmark: \((error as NSError).code)")
             }
         }
         NSLog("Markdown Reader could not decode open event type \(descriptor.descriptorType)")

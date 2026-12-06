@@ -664,3 +664,4 @@ for (const sample of samples) {
 }
 store.activate(store.tabs[0].id);
 renderActiveDocument();
+window.webkit?.messageHandlers?.ready?.postMessage({});

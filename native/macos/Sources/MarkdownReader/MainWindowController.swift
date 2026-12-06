@@ -41,7 +41,14 @@ final class MainWindowController: NSWindowController {
         configuration.websiteDataStore = .nonPersistent()
         configuration.setURLSchemeHandler(assetSchemeHandler, forURLScheme: "mdreader")
 
+        let nativeMarker = WKUserScript(
+            source: "window.mdReaderNative = { platform: 'macOS' };",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        )
+        configuration.userContentController.addUserScript(nativeMarker)
         let messageHandler = WeakScriptMessageHandler(delegate: self)
+        configuration.userContentController.add(messageHandler, name: "ready")
         configuration.userContentController.add(messageHandler, name: "openFiles")
         configuration.userContentController.add(messageHandler, name: "documentChanged")
         configuration.userContentController.add(messageHandler, name: "openExternalURL")
@@ -74,7 +81,7 @@ final class MainWindowController: NSWindowController {
     }
 
     func openDocuments(urls: [URL]) {
-        NSLog("Markdown Reader opening documents: \(urls.map(\.lastPathComponent))")
+        NSLog("Markdown Reader opening documents: \(urls.count)")
         for url in urls {
             do {
                 pendingDocuments.append(try loadDocument(from: url))
@@ -87,6 +94,10 @@ final class MainWindowController: NSWindowController {
 
     func handleScriptMessage(_ message: WKScriptMessage) {
         switch message.name {
+        case "ready":
+            NSLog("Markdown Reader web application ready")
+            webReady = true
+            flushPendingDocuments()
         case "openFiles":
             openFiles(nil)
         case "documentChanged":
@@ -139,7 +150,7 @@ final class MainWindowController: NSWindowController {
     }
 
     func openFolder(url: URL) {
-        NSLog("Markdown Reader opening folder: \(url.lastPathComponent)")
+        NSLog("Markdown Reader opening folder")
         let accessing = url.startAccessingSecurityScopedResource()
         if accessing {
             securityScopedURLs.append(url)
@@ -208,6 +219,7 @@ final class MainWindowController: NSWindowController {
     }
 
     private func loadWebApplication() {
+        webReady = false
         guard let webRoot = Bundle.main.resourceURL?.appendingPathComponent("Web")
                 ?? Bundle.module.resourceURL?.appendingPathComponent("Web") else {
             presentError(DocumentError.unsupportedFile, for: URL(fileURLWithPath: "Web"))
@@ -262,13 +274,17 @@ final class MainWindowController: NSWindowController {
     private func evaluateJavaScript(_ script: String) {
         webView.evaluateJavaScript(script) { _, error in
             if let error {
-                NSLog("Markdown Reader JavaScript error: \(error)")
+                if ProcessInfo.processInfo.environment["MD_READER_SMOKE_TEST"] == "1" {
+                    NSLog("Markdown Reader JavaScript error: \(error)")
+                } else {
+                    NSLog("Markdown Reader JavaScript error: \((error as NSError).code)")
+                }
             }
         }
     }
 
     private func presentError(_ error: Error, for url: URL) {
-        NSLog("Markdown Reader error opening document: \(error.localizedDescription)")
+        NSLog("Markdown Reader error opening document: \((error as NSError).code)")
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = "无法打开 \(url.lastPathComponent)"
@@ -288,19 +304,12 @@ extension MainWindowController: WKNavigationDelegate {
         decisionHandler(["file", "mdreader"].contains(scheme) ? .allow : .cancel)
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        webReady = true
-        webView.evaluateJavaScript("window.mdReaderNative = { platform: 'macOS' };") { _, _ in
-            self.flushPendingDocuments()
-        }
-    }
-
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        NSLog("Markdown Reader navigation failed: \(error.localizedDescription)")
+        NSLog("Markdown Reader navigation failed: \((error as NSError).code)")
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        NSLog("Markdown Reader provisional navigation failed: \(error.localizedDescription)")
+        NSLog("Markdown Reader provisional navigation failed: \((error as NSError).code)")
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
