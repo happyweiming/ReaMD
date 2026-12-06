@@ -50,8 +50,19 @@ jobs:
             A[打开文件] --> B[显示正文]
           ```
           '@ | Set-Content -Encoding utf8 build/test-docs/welcome.md
-          & "$PWD/build/windows-x64/ReaMD.exe" --smoke-test "$PWD/build/test-docs/welcome.md"
-          if ($LASTEXITCODE -ne 0) { throw "ReaMD smoke test failed with exit code $LASTEXITCODE" }
+          & "$PWD/build/windows-x64/ReaMD.exe" --smoke-test "$PWD/build/test-docs/welcome.md" > build/windows-smoke.log 2>&1
+          $exitCode = $LASTEXITCODE
+          Get-Content build/windows-smoke.log
+          if ($exitCode -ne 0) { throw "ReaMD smoke test failed with exit code $exitCode" }
+
+      - name: Upload Windows smoke log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReaMD-windows-smoke-log
+          path: build/windows-smoke.log
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Package Windows app
         shell: pwsh

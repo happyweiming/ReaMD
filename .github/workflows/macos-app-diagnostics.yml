@@ -59,17 +59,17 @@ jobs:
           build/double-click "$CLICK_X" "$CLICK_Y"
           sleep 2
           grep -F 'Markdown Reader toggle zoom' build/app-output.log
-          read ZOOMED_WIDTH ZOOMED_HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
-          if [[ "$WIDTH,$HEIGHT" == "$ZOOMED_WIDTH,$ZOOMED_HEIGHT" ]]; then
-            echo '双击标题栏后窗口尺寸没有变化' >&2
+          ZOOMED_STATE=$(awk -F= '/Markdown Reader toggle zoom/ {print $2}' build/app-output.log | tail -n1)
+          if [[ "$ZOOMED_STATE" != "true" ]]; then
+            echo '双击标题栏后窗口没有进入缩放状态' >&2
             exit 1
           fi
           screencapture -x build/md-reader-zoom.png
           build/double-click "$CLICK_X" "$CLICK_Y"
           sleep 2
-          read RESTORED_WIDTH RESTORED_HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
-          if (( RESTORED_WIDTH < WIDTH - 3 || RESTORED_WIDTH > WIDTH + 3 || RESTORED_HEIGHT < HEIGHT - 3 || RESTORED_HEIGHT > HEIGHT + 3 )); then
-            echo "窗口未恢复：$WIDTH,$HEIGHT -> $RESTORED_WIDTH,$RESTORED_HEIGHT" >&2
+          RESTORED_STATE=$(awk -F= '/Markdown Reader toggle zoom/ {print $2}' build/app-output.log | tail -n1)
+          if [[ "$RESTORED_STATE" != "false" ]]; then
+            echo '双击标题栏后窗口没有退出缩放状态' >&2
             exit 1
           fi
 

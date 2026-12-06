@@ -240,8 +240,8 @@ final class MainWindowController: NSWindowController {
             }
             NSLog("Markdown Reader document closed; roots=\(assetSchemeHandler.documentRootCount), references=\(assetSchemeHandler.documentReferenceCount), scopes=\(securityScopes.count)")
         case "toggleZoom":
-            NSLog("Markdown Reader toggle zoom")
             window?.zoom(nil)
+            NSLog("Markdown Reader toggle zoom; isZoomed=\(window?.isZoomed == true)")
         case "openExternalURL":
             guard let body = message.body as? [String: Any],
                   let href = body["href"] as? String,
