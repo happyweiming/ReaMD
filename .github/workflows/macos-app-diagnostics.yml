@@ -60,16 +60,16 @@ jobs:
           sleep 2
           grep -F 'Markdown Reader toggle zoom' build/app-output.log
           ZOOMED_STATE=$(awk -F= '/Markdown Reader toggle zoom/ {print $2}' build/app-output.log | tail -n1)
-          if [[ "$ZOOMED_STATE" != "true" ]]; then
-            echo '双击标题栏后窗口没有进入缩放状态' >&2
+          if [[ "$ZOOMED_STATE" == "$(awk -F= '/Markdown Reader initial zoom state/ {print $2}' build/app-output.log | tail -n1)" ]]; then
+            echo '双击标题栏后缩放状态没有切换' >&2
             exit 1
           fi
           screencapture -x build/md-reader-zoom.png
           build/double-click "$CLICK_X" "$CLICK_Y"
           sleep 2
           RESTORED_STATE=$(awk -F= '/Markdown Reader toggle zoom/ {print $2}' build/app-output.log | tail -n1)
-          if [[ "$RESTORED_STATE" != "false" ]]; then
-            echo '双击标题栏后窗口没有退出缩放状态' >&2
+          if [[ "$RESTORED_STATE" != "$(awk -F= '/Markdown Reader initial zoom state/ {print $2}' build/app-output.log | tail -n1)" ]]; then
+            echo '双击标题栏后窗口没有恢复初始缩放状态' >&2
             exit 1
           fi
 

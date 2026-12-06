@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         installMenus()
         controller.showWindow(self)
         NSApplication.shared.activate(ignoringOtherApps: true)
+        NSLog("Markdown Reader initial zoom state; isZoomed=\(controller.window?.isZoomed == true)")
     }
 
     @objc func handleOpenDocuments(
