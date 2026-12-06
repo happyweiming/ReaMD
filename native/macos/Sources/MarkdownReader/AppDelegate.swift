@@ -22,12 +22,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ sender: NSApplication, openFile filename: String) -> Bool {
-        windowController?.openDocuments(urls: [URL(fileURLWithPath: filename)])
+        let url = URL(fileURLWithPath: filename)
+        if isDirectory(url) {
+            windowController?.openFolder(url: url)
+        } else {
+            windowController?.openDocuments(urls: [url])
+        }
         return true
     }
 
     func application(_ sender: NSApplication, openFiles filenames: [String]) {
-        windowController?.openDocuments(urls: filenames.map(URL.init(fileURLWithPath:)))
+        var documents: [URL] = []
+        for filename in filenames {
+            let url = URL(fileURLWithPath: filename)
+            if isDirectory(url) {
+                windowController?.openFolder(url: url)
+            } else {
+                documents.append(url)
+            }
+        }
+        if !documents.isEmpty {
+            windowController?.openDocuments(urls: documents)
+        }
+    }
+
+    private func isDirectory(_ url: URL) -> Bool {
+        var directory: ObjCBool = false
+        FileManager.default.fileExists(atPath: url.path, isDirectory: &directory)
+        return directory.boolValue
     }
 
     private func installMenus() {

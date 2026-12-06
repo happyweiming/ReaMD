@@ -48,6 +48,10 @@ jobs:
           </svg>
           EOF
           open -a "$PWD/build/MarkdownReader.app" "$PWD/build/test-docs/welcome.md"
+          sleep 3
+          osascript -e "tell application \"MarkdownReader\" to open POSIX file \"$PWD/build/test-docs/welcome.md\""
+          sleep 3
+          osascript -e "tell application \"MarkdownReader\" to open POSIX file \"$PWD/build/test-docs\""
           sleep 8
           screencapture -x build/md-reader-document.png
 

@@ -74,6 +74,7 @@ final class MainWindowController: NSWindowController {
     }
 
     func openDocuments(urls: [URL]) {
+        NSLog("Markdown Reader opening documents: \(urls.map(\.lastPathComponent))")
         for url in urls {
             do {
                 pendingDocuments.append(try loadDocument(from: url))
@@ -134,16 +135,20 @@ final class MainWindowController: NSWindowController {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let folder = panel.url else { return }
+        openFolder(url: folder)
+    }
 
+    func openFolder(url: URL) {
+        NSLog("Markdown Reader opening folder: \(url.lastPathComponent)")
         let contents = (try? FileManager.default.contentsOfDirectory(
-            at: folder,
+            at: url,
             includingPropertiesForKeys: nil
         )) ?? []
         let documents = contents
             .filter { ["md", "markdown"].contains($0.pathExtension.lowercased()) }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         if documents.isEmpty {
-            presentError(DocumentError.noMarkdownFiles, for: folder)
+            presentError(DocumentError.noMarkdownFiles, for: url)
             return
         }
         openDocuments(urls: documents)
