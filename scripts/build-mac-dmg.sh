@@ -58,7 +58,7 @@ if [[ "${MD_READER_SMOKE_TEST:-0}" == "1" ]]; then
   osascript -e 'tell application "MarkdownReader" to quit' >/dev/null 2>&1 || pkill -x MarkdownReader || true
 fi
 
-cp -R "$APP" "$DMG_ROOT/MarkdownReader.app"
+cp -R "$APP" "$DMG_ROOT/ReaMD.app"
 ln -s /Applications "$DMG_ROOT/Applications"
 hdiutil create -volname "MD Reader" -srcfolder "$DMG_ROOT" -ov -format UDZO "$DMG_PATH"
 hdiutil verify "$DMG_PATH"
