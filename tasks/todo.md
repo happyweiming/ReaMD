@@ -279,3 +279,80 @@
 **Dependencies:** Task 14
 
 **Files produced:** `build/artifacts/MD-Reader-0.1.0-arm64.dmg`
+
+
+## Task 16: 建立稳定文档身份、资源引用计数和异步读取
+
+**Description:** 以标准化路径去重文档，按目录共享资源根，在标签关闭时释放授权和资源，并在后台读取有大小上限的 Markdown 与图片。
+
+**Acceptance criteria:**
+- [ ] 重复打开同一文件不产生重复标签或资源根，关闭后引用正确归零。
+- [ ] 超过 20 MiB、非法编码和读取失败有准确错误，读取期间主线程不阻塞。
+
+**Verification:** macOS CI 重复打开/关闭、同目录文件、越限文件和原有相对图片回归。
+
+**Dependencies:** `docs/optimization-design.md`
+
+**Files likely touched:** `MainWindowController.swift`、`WebAssetSchemeHandler.swift`、`documents.js`、`main.js`
+
+**Estimated scope:** Medium
+
+## Task 17: 实现加载恢复与原生偏好持久化
+
+**Description:** 增加 ready 超时、导航错误页、WebContent 重载恢复和 UserDefaults 偏好桥接。
+
+**Acceptance criteria:**
+- [ ] JS 未就绪有可见错误和重试，WebContent 终止后当前文档重新打开。
+- [ ] 重启后主题、字号和行宽恢复，文档不持久化。
+
+**Verification:** CI 模拟终止/超时和重启偏好，原有冷启动无回归。
+
+**Dependencies:** Task 16
+
+**Files likely touched:** `MainWindowController.swift`、`preferences.js`、`main.js`
+
+**Estimated scope:** Medium
+
+## Task 18: 优化搜索与 Mermaid 缓存
+
+**Description:** 搜索去抖并缓存节点与当前匹配，按当前主题和字号缓存已清理 Mermaid SVG，跳过纯行宽变化的重渲染。
+
+**Acceptance criteria:**
+- [ ] 搜索计数和循环导航一致，缓存重渲染时失效。
+- [ ] Mermaid 缓存无重复 ID、无过期写回，源文档和偏好变化正确失效。
+
+**Verification:** 长文搜索、快速切换、主题/字号/行宽变化和现有 Mermaid 浏览器回归。
+
+**Dependencies:** Task 16
+
+**Files likely touched:** `search.js`、`enhancements.js`、`documents.js`、`main.js`
+
+**Estimated scope:** Medium
+
+## Task 19: 完成图标状态栏与字号滑块
+
+**Description:** 目录/行宽/主题/字号改为图标，移除搜索、只读和左下文件名，字号改为点击后拖动滑块。
+
+**Acceptance criteria:**
+- [ ] 状态栏只保留指定控制，图标有动态可访问名称和可见焦点。
+- [ ] 滑块拖动即时改变 15–24px 字号，支持复位、Escape 和外部点击关闭。
+
+**Verification:** 浏览器键盘/鼠标/触摸与窄屏检查，macOS 截图检查。
+
+**Dependencies:** Task 17
+
+**Files likely touched:** `index.html`、`styles.css`、`main.js`
+
+**Estimated scope:** Medium
+
+## Task 20: 执行回归并生成新版 DMG
+
+**Description:** 更新桥接和验收文档，执行完整 macOS CI、浏览器回归、DMG 冷启动和构建产物校验。
+
+**Acceptance criteria:**
+- [ ] 全部核心回归通过，无新增 JS/Swift 错误。
+- [ ] 新 arm64 DMG 已上传并替换本地下载文件，记录 SHA-256。
+
+**Verification:** macOS CI、真实浏览器、DMG 挂载冷启动及校验和。
+
+**Dependencies:** Tasks 16–19
