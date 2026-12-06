@@ -91,7 +91,6 @@ public sealed class MainForm : Form
             webView.CoreWebView2.WebResourceRequested += CoreWebView2_WebResourceRequested;
             webView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
             webView.CoreWebView2.ProcessFailed += (_, _) => RestoreWebApplication();
-            webView.CoreWebView2.ConsoleMessage += (_, args) => ErrorLogger.Info($"Console {args.Level}: {args.Message}");
             await webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(BuildNativeScript());
             ErrorLogger.Info("Native script installed");
             webView.CoreWebView2.NavigationCompleted += async (_, args) =>
