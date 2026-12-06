@@ -656,12 +656,14 @@ applyReadingPreferences({ rerender: false });
 applyTheme();
 updateSidebarState();
 renderSampleList();
-for (const sample of samples) {
-  store.addDocument(sample.fileName, sample.source, {
-    activate: false,
-    sampleId: sample.id,
-  });
+if (!window.mdReaderNative) {
+  for (const sample of samples) {
+    store.addDocument(sample.fileName, sample.source, {
+      activate: false,
+      sampleId: sample.id,
+    });
+  }
+  store.activate(store.tabs[0].id);
 }
-store.activate(store.tabs[0].id);
 renderActiveDocument();
 window.webkit?.messageHandlers?.ready?.postMessage({});

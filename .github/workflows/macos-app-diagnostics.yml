@@ -23,6 +23,7 @@ jobs:
           build/MarkdownReader.app/Contents/MacOS/MarkdownReader > build/app-output.log 2>&1 &
           echo $! > build/app.pid
           sleep 10
+          ps -axo pid,ppid,rss,comm | awk '/MarkdownReader|com.apple.WebKit.WebContent|com.apple.WebKit.Networking|com.apple.WebKit.GPU/ && !/awk/ {print}' > build/memory-startup.txt
 
       - name: Open a document with a relative image
         run: |
@@ -107,6 +108,7 @@ jobs:
             build/diagnostics.txt
             build/app-output.log
             build/cold-output.log
+            build/memory-startup.txt
             build/md-reader-screen.png
             build/md-reader-document.png
             build/md-reader-cold.png
