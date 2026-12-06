@@ -50,6 +50,18 @@ public sealed class MainForm : Form
             readyTimer.Stop();
             if (!webReady) ShowRetry("页面桥接初始化超时，请重试。");
         };
+        if (smokeTest)
+        {
+            var watchdog = new System.Windows.Forms.Timer { Interval = 20_000 };
+            watchdog.Tick += (_, _) =>
+            {
+                watchdog.Stop();
+                ErrorLogger.Info($"Smoke timeout: ready={webReady}, opened={openedDocuments.Count}, pending={pendingDocuments.Count}");
+                Environment.ExitCode = 3;
+                Close();
+            };
+            watchdog.Start();
+        }
     }
 
     private async Task InitializeAsync()
@@ -80,6 +92,9 @@ public sealed class MainForm : Form
             webView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
             webView.CoreWebView2.ProcessFailed += (_, _) => RestoreWebApplication();
             await webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(BuildNativeScript());
+            ErrorLogger.Info("Native script installed");
+            webView.CoreWebView2.NavigationCompleted += (_, args) =>
+                ErrorLogger.Info($"Navigation completed: {args.IsSuccess}");
             NavigateToApplication();
             if (startupPaths.Length > 0) _ = OpenDocumentsAsync(startupPaths);
         }
@@ -131,6 +146,7 @@ public sealed class MainForm : Form
         readyTimer.Start();
         string webRoot = Path.Combine(AppContext.BaseDirectory, "Web");
         webView.CoreWebView2.Navigate(roots.RegisterApplicationRoot(webRoot));
+        ErrorLogger.Info("Navigation requested");
     }
 
     private void RestoreWebApplication()
@@ -194,6 +210,7 @@ public sealed class MainForm : Form
 
     private async void CoreWebView2_WebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs args)
     {
+        ErrorLogger.Info($"Resource requested: {args.Request.Uri}");
         try
         {
             var content = await roots.ReadAsync(args.Request.Uri);
