@@ -35,6 +35,20 @@ cp "$BIN_DIR/MarkdownReader" "$CONTENTS/MacOS/MarkdownReader"
 cp "$ROOT/native/macos/Resources/Info.plist" "$CONTENTS/Info.plist"
 cp -R "$ROOT/native/macos/Sources/MarkdownReader/Resources/Web/" "$CONTENTS/Resources/Web/"
 codesign --force --sign - --entitlements "$ROOT/native/macos/Resources/Entitlements.plist" "$APP"
+codesign --verify --deep --strict --verbose=2 "$APP"
+plutil -lint "$CONTENTS/Info.plist"
+file "$CONTENTS/MacOS/MarkdownReader"
+
+if [[ "${MD_READER_SMOKE_TEST:-0}" == "1" ]]; then
+  open "$APP"
+  sleep 5
+  if ! pgrep -x MarkdownReader >/dev/null; then
+    echo "MD Reader 启动后未保持运行，最近日志：" >&2
+    log show --last 2m --predicate 'process == "MarkdownReader"' --style compact >&2 || true
+    exit 1
+  fi
+  osascript -e 'tell application "MarkdownReader" to quit' >/dev/null 2>&1 || pkill -x MarkdownReader || true
+fi
 
 cp -R "$APP" "$DMG_ROOT/MarkdownReader.app"
 ln -s /Applications "$DMG_ROOT/Applications"
