@@ -388,7 +388,8 @@ final class MainWindowController: NSWindowController {
         let lineWidth = storedWidth == "compact" ? "compact" : "comfortable"
         let storedTheme = defaults.string(forKey: "readingTheme") ?? "system"
         let theme = ["system", "light", "dark", "sepia"].contains(storedTheme) ? storedTheme : "system"
-        let source = "window.mdReaderNative = { platform: 'macOS', generation: \(loadGeneration), preferences: { theme: '\(theme)', fontSize: \(fontSize), lineWidth: '\(lineWidth)' } }; document.documentElement.classList.add('md-native');"
+        let suppressReady = ProcessInfo.processInfo.environment["MD_READER_SUPPRESS_READY"] == "1"
+        let source = "window.mdReaderNative = { platform: 'macOS', generation: \(loadGeneration), suppressReady: \(suppressReady), preferences: { theme: '\(theme)', fontSize: \(fontSize), lineWidth: '\(lineWidth)' } }; document.documentElement.classList.add('md-native');"
         return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 

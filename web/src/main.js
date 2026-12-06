@@ -733,4 +733,6 @@ if (!window.mdReaderNative) {
   store.activate(store.tabs[0].id);
 }
 renderActiveDocument();
-window.webkit?.messageHandlers?.ready?.postMessage({ generation: window.mdReaderNative?.generation });
+if (!window.mdReaderNative?.suppressReady) {
+  window.webkit?.messageHandlers?.ready?.postMessage({ generation: window.mdReaderNative?.generation });
+}

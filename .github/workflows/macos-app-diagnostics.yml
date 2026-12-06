@@ -149,6 +149,16 @@ jobs:
           grep -F 'documents=0, roots=0, references=0, scopes=0' build/oversize-output.log
           osascript -e 'tell application "System Events" to key code 36' || true
 
+      - name: Verify ready timeout recovery UI
+        run: |
+          osascript -e 'tell application "MarkdownReader" to quit' || true
+          sleep 2
+          MD_READER_SUPPRESS_READY=1 build/MarkdownReader.app/Contents/MacOS/MarkdownReader > build/ready-timeout.log 2>&1 &
+          sleep 12
+          grep -F 'Markdown Reader loading error:' build/ready-timeout.log
+          screencapture -x build/md-reader-ready-timeout.png
+          pkill -x MarkdownReader || true
+
       - name: Verify cold document launch from DMG
         run: |
           osascript -e 'tell application "MarkdownReader" to quit' || true
@@ -191,10 +201,12 @@ jobs:
             build/app-output.log
             build/cold-output.log
             build/oversize-output.log
+            build/ready-timeout.log
             build/memory-startup.txt
             build/md-reader-screen.png
             build/md-reader-empty.png
             build/md-reader-zoom.png
+            build/md-reader-ready-timeout.png
             build/md-reader-document.png
             build/md-reader-cold.png
           if-no-files-found: warn
