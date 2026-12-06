@@ -350,8 +350,8 @@
 **Description:** 更新桥接和验收文档，执行完整 macOS CI、浏览器回归、DMG 冷启动和构建产物校验。
 
 **Acceptance criteria:**
-- [ ] 全部核心回归通过，无新增 JS/Swift 错误。
-- [ ] 新 arm64 DMG 已上传并替换本地下载文件，记录 SHA-256。
+- [x] 全部核心回归通过，无新增 JS/Swift 错误。
+- [x] 新 arm64 DMG 已上传并替换本地下载文件，记录 SHA-256。
 
 **Verification:** macOS CI、真实浏览器、DMG 挂载冷启动及校验和。
 
