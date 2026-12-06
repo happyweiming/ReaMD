@@ -367,6 +367,11 @@ public sealed class MainForm : Form
         await webView.CoreWebView2.ExecuteScriptAsync($"window.mdReaderOpenDocuments({json})");
         if (smokeTest && openedDocuments.Count > 0)
         {
+            string screenshotPath = Path.Combine(AppContext.BaseDirectory, "ReaMD-smoke.png");
+            await using (var screenshot = File.Create(screenshotPath))
+            {
+                await webView.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, screenshot);
+            }
             Console.WriteLine("ReaMD smoke test document opened");
             var timer = new System.Windows.Forms.Timer { Interval = 1500 };
             timer.Tick += (_, _) =>

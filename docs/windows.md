@@ -17,7 +17,7 @@ Windows 版使用 .NET 10 WinForms 和 Microsoft Edge WebView2，与 macOS 版�
 
 原生导航仅允许 `mdreader:`，禁止默认弹窗、下载、右键菜单和 DevTools。WebView2 使用 InPrivate 配置；偏好由原生 JSON 单独保存。渲染进程失败时自动恢复文档，浏览器进程失败时提示重试。
 
-单元测试位于 `windows/ReaMD.Tests`，覆盖同目录资源共享、引用释放和 junction 越界拒绝。
+单元测试位于 `windows/ReaMD.Tests`，覆盖同目录资源共享、引用释放和 junction 越界拒绝。CI 冒烟还会通过 `CapturePreviewAsync` 保存实际 WebView2 渲染截图。
 
 ## 桥接
 
