@@ -56,9 +56,9 @@ public sealed class ResourceRoots
         if (!entries.TryGetValue(uri.Host, out RootEntry? entry)) throw new FileNotFoundException();
         string relativePath = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/'));
         if (relativePath.Length == 0) throw new FileNotFoundException();
-        string target = Path.GetFullPath(Path.Combine(entry.Url, relativePath));
-        target = ResolveLinkTarget(target);
-        if (!IsDescendant(target, entry.Url)) throw new UnauthorizedAccessException();
+        string root = ResourcePath.ResolvePhysicalPath(entry.Url);
+        string target = ResourcePath.ResolvePhysicalPath(Path.Combine(root, relativePath));
+        if (!ResourcePath.IsDescendant(target, root)) throw new UnauthorizedAccessException();
 
         return await Task.Run(() =>
         {
@@ -82,19 +82,5 @@ public sealed class ResourceRoots
             };
             return new ResourceContent(File.ReadAllBytes(target), mimeType);
         });
-    }
-
-    private static string ResolveLinkTarget(string target)
-    {
-        var attributes = File.GetAttributes(target);
-        if (!attributes.HasFlag(FileAttributes.ReparsePoint)) return target;
-        return File.ResolveLinkTarget(target, true)?.FullName ?? target;
-    }
-
-    private static bool IsDescendant(string target, string root)
-    {
-        string rootPath = Path.GetFullPath(root);
-        string prefix = rootPath.EndsWith(Path.DirectorySeparatorChar) ? rootPath : rootPath + Path.DirectorySeparatorChar;
-        return target.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -14,7 +14,7 @@ jobs:
       MD_READER_SMOKE_TEST: 1
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Build and launch app
         run: |
@@ -201,7 +201,7 @@ jobs:
 
       - name: Upload diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ReaMD-diagnostics
           path: |

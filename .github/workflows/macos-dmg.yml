@@ -17,7 +17,7 @@ jobs:
       MD_READER_SMOKE_TEST: 1
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Build arm64 app and DMG
         run: |
@@ -25,7 +25,7 @@ jobs:
           scripts/build-mac-dmg.sh
 
       - name: Upload DMG
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ReaMD-macOS-arm64
           path: build/ReaMD-*.dmg

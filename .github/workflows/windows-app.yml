@@ -14,12 +14,16 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Set up .NET 8
-        uses: actions/setup-dotnet@v4
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
+
+      - name: Run Windows unit tests
+        shell: pwsh
+        run: dotnet test windows/ReaMD.Tests/ReaMD.Tests.csproj --configuration Release
 
       - name: Publish Windows x64 app
         shell: pwsh
@@ -66,7 +70,7 @@ jobs:
 
       - name: Upload Windows smoke log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ReaMD-windows-smoke-log
           path: |
@@ -82,7 +86,7 @@ jobs:
           Compress-Archive -Path build/windows-x64/* -DestinationPath build/ReaMD-windows-x64.zip -Force
 
       - name: Upload Windows app
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ReaMD-windows-x64
           path: build/ReaMD-windows-x64.zip
