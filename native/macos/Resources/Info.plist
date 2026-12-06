@@ -23,7 +23,7 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSPrincipalClass</key>
-    <string>MarkdownReader.MarkdownReaderApplication</string>
+    <string>NSApplication</string>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>

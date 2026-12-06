@@ -4,20 +4,44 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var windowController: MainWindowController?
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSAppleEventManager.shared().setEventHandler(
+            self,
+            andSelector: #selector(handleOpenDocuments(_:replyEvent:)),
+            forEventClass: kCoreEventClass,
+            andEventID: kAEOpenDocuments
+        )
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let controller = MainWindowController()
         windowController = controller
-        if let application = NSApplication.shared as? MarkdownReaderApplication {
-            application.documentOpenHandler = { [weak self] urls in
-                self?.windowController?.openDocuments(urls: urls)
-            }
-            application.folderOpenHandler = { [weak self] url in
-                self?.windowController?.openFolder(url: url)
-            }
-        }
         installMenus()
         controller.showWindow(self)
         NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    @objc func handleOpenDocuments(
+        _ event: NSAppleEventDescriptor,
+        replyEvent: NSAppleEventDescriptor
+    ) {
+        guard let descriptorList = event.paramDescriptor(forKeyword: keyDirectObject)?.descriptorList else { return }
+        let urls = (1...max(descriptorList.numberOfItems, 0)).compactMap { index in
+            descriptorList.atIndex(index)?.urlDescriptor?.url
+        }
+        for url in urls where isDirectory(url) {
+            windowController?.openFolder(url: url)
+        }
+        let documents = urls.filter { !isDirectory($0) }
+        if !documents.isEmpty {
+            windowController?.openDocuments(urls: documents)
+        }
+    }
+
+    private func isDirectory(_ url: URL) -> Bool {
+        var directory: ObjCBool = false
+        FileManager.default.fileExists(atPath: url.path, isDirectory: &directory)
+        return directory.boolValue
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
