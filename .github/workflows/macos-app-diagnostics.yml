@@ -134,6 +134,8 @@ jobs:
           test "$(grep -c 'Markdown Reader web application ready' build/app-output.log)" -ge 2
           read X Y <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get position of window 1' | tr -d '{},')"
           read WIDTH HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
+          osascript -e 'tell application "ReaMD" to activate'
+          sleep 1
           build/double-click "$((X + WIDTH - 52))" "$((Y + HEIGHT - 13))"
           sleep 1
           test "$(defaults read com.liweiming.markdownreader readingTheme)" = "dark"
