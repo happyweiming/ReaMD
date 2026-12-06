@@ -138,12 +138,6 @@ public sealed class MainForm : Form
               preferences: { theme: '{{theme}}', fontSize: {{fontSize}}, lineWidth: '{{lineWidth}}' }
             };
             document.documentElement.classList.add('md-native');
-            window.webkit = { messageHandlers: {} };
-            for (const name of ['ready', 'openFiles', 'documentChanged', 'documentClosed', 'preferencesChanged', 'toggleZoom', 'openExternalURL']) {
-              window.webkit.messageHandlers[name] = {
-                postMessage(body) { window.chrome.webview.postMessage({ type: name, body }); }
-              };
-            }
             """;
     }
 

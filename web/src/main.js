@@ -2,6 +2,7 @@ import { createDiagramDialog } from "./diagram-dialog.js";
 import { DocumentStore, readMarkdownFile } from "./documents.js";
 import { enhanceDocument } from "./enhancements.js";
 import { loadPreferences, savePreferences } from "./preferences.js";
+import { postNativeMessage } from "./native-bridge.js";
 import { createOutline, renderMarkdown } from "./renderer.js";
 import { samples } from "./samples.js";
 import { applySearch, invalidateSearchIndex, moveSearchResult } from "./search.js";
@@ -366,7 +367,7 @@ async function renderActiveDocument() {
   clearTimeout(diagramPreferenceTimer);
   diagramPreferenceTimer = null;
   invalidateSearchIndex(elements.article);
-  window.webkit?.messageHandlers?.documentChanged?.postMessage({ fileName: tab?.fileName ?? "ReaMD" });
+  postNativeMessage("documentChanged", { fileName: tab?.fileName ?? "ReaMD" });
   diagramDialog.close();
   displayedHeadingId = null;
   if (scrollSpyFrame !== null) {
@@ -447,7 +448,7 @@ function activateDocument(id) {
 function closeDocument(id) {
   const tab = store.tabs.find((item) => item.id === id);
   if (tab?.documentID) {
-    window.webkit?.messageHandlers?.documentClosed?.postMessage({ documentID: tab.documentID });
+    postNativeMessage("documentClosed", { documentID: tab.documentID });
   }
   store.close(id);
   renderActiveDocument();
@@ -626,8 +627,8 @@ elements.article.addEventListener("click", (event) => {
   const href = anchor.getAttribute("href") ?? "";
   if (anchor.dataset.externalLink === "true") {
     event.preventDefault();
-    if (window.mdReaderNative && window.webkit?.messageHandlers?.openExternalURL) {
-      window.webkit.messageHandlers.openExternalURL.postMessage({ href });
+    if (window.mdReaderNative) {
+      postNativeMessage("openExternalURL", { href });
     } else if (window.confirm(`即将在系统浏览器中打开：\n\n${href}`)) {
       window.open(href, "_blank", "noopener,noreferrer");
     }
@@ -638,8 +639,8 @@ elements.article.addEventListener("click", (event) => {
 });
 
 elements.newTabButton.addEventListener("click", () => {
-  if (window.mdReaderNative && window.webkit?.messageHandlers?.openFiles) {
-    window.webkit.messageHandlers.openFiles.postMessage({});
+  if (window.mdReaderNative) {
+    postNativeMessage("openFiles", {});
   } else {
     elements.fileInput.click();
   }
@@ -648,7 +649,7 @@ elements.titlebar.addEventListener("dblclick", (event) => {
   if (event.target.closest("button, .document-tab")) {
     return;
   }
-  window.webkit?.messageHandlers?.toggleZoom?.postMessage({});
+  postNativeMessage("toggleZoom", {});
 });
 elements.fileInput.addEventListener("change", async () => {
   await openFiles(elements.fileInput.files);
@@ -734,5 +735,5 @@ if (!window.mdReaderNative) {
 }
 renderActiveDocument();
 if (!window.mdReaderNative?.suppressReady) {
-  window.webkit?.messageHandlers?.ready?.postMessage({ generation: window.mdReaderNative?.generation });
+  postNativeMessage("ready", { generation: window.mdReaderNative?.generation });
 }

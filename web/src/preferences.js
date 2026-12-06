@@ -1,3 +1,5 @@
+import { postNativeMessage } from "./native-bridge.js";
+
 const STORAGE_KEY = "md-reader.preferences.v1";
 const THEMES = new Set(["system", "light", "dark", "sepia"]);
 const WIDTHS = new Set(["compact", "comfortable"]);
@@ -24,7 +26,7 @@ export function loadPreferences() {
 export function savePreferences(preferences) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
-    window.webkit?.messageHandlers?.preferencesChanged?.postMessage(preferences);
+    postNativeMessage("preferencesChanged", preferences);
   } catch {
     return false;
   }
