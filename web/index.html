@@ -62,7 +62,7 @@
               <section class="empty-state">
                 <span class="empty-mark" aria-hidden="true">M↓</span>
                 <h1>安静地阅读 Markdown</h1>
-                <p>打开一个本地文件，或从左侧选择验收样例。</p>
+                <p>打开一个本地 Markdown 文档，开始阅读。</p>
                 <div class="empty-details">
                   <span>目录导航</span><span>关键词搜索</span><span>Mermaid</span><span>多标签</span>
                 </div>
@@ -77,7 +77,11 @@
         <div class="statusbar-right">
           <button id="sidebar-toggle" class="status-action" type="button" aria-label="收起目录" aria-expanded="true" title="切换目录（⌘/Ctrl+B）">目录</button>
           <button id="search-button" class="status-action" type="button" title="搜索当前文档（⌘/Ctrl+F）">搜索</button>
-          <button id="font-size-button" class="status-action" type="button" title="恢复默认正文字号（⌘/Ctrl+0）">字号 16</button>
+          <button id="font-size-decrease" class="status-action font-step" type="button" aria-label="减小正文字号" title="减小正文字号（⌘/Ctrl+-）">−</button>
+          <span class="font-size-control">
+            <button id="font-size-button" class="status-action" type="button" aria-label="恢复默认正文字号" title="恢复默认正文字号（⌘/Ctrl+0）">字号 16</button>
+          </span>
+          <button id="font-size-increase" class="status-action font-step" type="button" aria-label="增大正文字号" title="增大正文字号（⌘/Ctrl++）">+</button>
           <button id="width-button" class="status-action" type="button" title="切换紧凑/舒适行宽">舒适行宽</button>
           <button id="theme-button" class="status-action" type="button" aria-label="切换主题" title="切换主题">系统主题</button>
           <span class="read-only-status"><span class="status-dot" aria-hidden="true"></span>只读</span>

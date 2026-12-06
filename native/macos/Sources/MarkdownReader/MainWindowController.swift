@@ -42,7 +42,7 @@ final class MainWindowController: NSWindowController {
         configuration.setURLSchemeHandler(assetSchemeHandler, forURLScheme: "mdreader")
 
         let nativeMarker = WKUserScript(
-            source: "window.mdReaderNative = { platform: 'macOS' };",
+            source: "window.mdReaderNative = { platform: 'macOS' }; document.documentElement.classList.add('md-native');",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
@@ -51,6 +51,7 @@ final class MainWindowController: NSWindowController {
         configuration.userContentController.add(messageHandler, name: "ready")
         configuration.userContentController.add(messageHandler, name: "openFiles")
         configuration.userContentController.add(messageHandler, name: "documentChanged")
+        configuration.userContentController.add(messageHandler, name: "toggleZoom")
         configuration.userContentController.add(messageHandler, name: "openExternalURL")
 
         let view = WKWebView(frame: .zero, configuration: configuration)
@@ -104,6 +105,8 @@ final class MainWindowController: NSWindowController {
             guard let body = message.body as? [String: Any],
                   let fileName = body["fileName"] as? String else { return }
             window?.title = fileName
+        case "toggleZoom":
+            window?.zoom(nil)
         case "openExternalURL":
             guard let body = message.body as? [String: Any],
                   let href = body["href"] as? String,
@@ -213,7 +216,7 @@ final class MainWindowController: NSWindowController {
         NSLayoutConstraint.activate([
             webView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            webView.topAnchor.constraint(equalTo: contentView.safeAreaLayoutGuide.topAnchor),
+            webView.topAnchor.constraint(equalTo: contentView.topAnchor),
             webView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
         ])
     }

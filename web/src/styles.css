@@ -163,6 +163,14 @@ svg {
   -webkit-app-region: no-drag;
 }
 
+.md-native .titlebar {
+  padding-left: 80px;
+}
+
+.md-native .samples-section {
+  display: none;
+}
+
 .empty-mark {
   display: inline-flex;
   align-items: center;
@@ -631,6 +639,17 @@ svg {
 .status-action:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+.font-size-control {
+  display: inline-flex;
+}
+
+.font-step {
+  min-width: 24px;
+  padding: 2px 4px;
+  font-size: 14px;
+  line-height: 1.2;
 }
 
 .read-only-status {

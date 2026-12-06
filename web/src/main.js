@@ -17,6 +17,8 @@ const elements = {
   fileInput: document.querySelector("#file-input"),
   findBar: document.querySelector("#find-bar"),
   fontSizeButton: document.querySelector("#font-size-button"),
+  fontSizeDecrease: document.querySelector("#font-size-decrease"),
+  fontSizeIncrease: document.querySelector("#font-size-increase"),
   headingCount: document.querySelector("#heading-count"),
   newTabButton: document.querySelector("#new-tab-button"),
   outline: document.querySelector("#outline"),
@@ -32,6 +34,7 @@ const elements = {
   sidebarToggle: document.querySelector("#sidebar-toggle"),
   tabList: document.querySelector("#tab-list"),
   themeButton: document.querySelector("#theme-button"),
+  titlebar: document.querySelector(".titlebar"),
   toast: document.querySelector("#toast"),
   widthButton: document.querySelector("#width-button"),
 };
@@ -56,6 +59,8 @@ function applyReadingPreferences(options = {}) {
   document.documentElement.style.setProperty("--code-font-size", `${Math.max(readingFontSize - 2, 13)}px`);
   document.documentElement.style.setProperty("--reading-max-width", `${maxWidth}px`);
   elements.fontSizeButton.textContent = `字号 ${readingFontSize}`;
+  elements.fontSizeDecrease.disabled = readingFontSize <= 15;
+  elements.fontSizeIncrease.disabled = readingFontSize >= 24;
   elements.widthButton.textContent = readingWidth === "compact" ? "紧凑行宽" : "舒适行宽";
   persistReadingPreferences();
   if (options.rerender !== false && store.activeTab && elements.article.querySelector(".diagram-block")) {
@@ -191,7 +196,7 @@ function showEmptyState() {
   const heading = document.createElement("h1");
   heading.textContent = "安静地阅读 Markdown";
   const description = document.createElement("p");
-  description.textContent = "打开一个本地文件，或从左侧选择验收样例。";
+  description.textContent = "打开一个本地 Markdown 文档，开始阅读。";
   const details = document.createElement("div");
   details.className = "empty-details";
   for (const text of ["目录导航", "关键词搜索", "Mermaid", "多标签"]) {
@@ -469,6 +474,8 @@ elements.fontSizeButton.addEventListener("click", () => {
   readingFontSize = 16;
   applyReadingPreferences();
 });
+elements.fontSizeDecrease.addEventListener("click", () => changeReadingFontSize(-1));
+elements.fontSizeIncrease.addEventListener("click", () => changeReadingFontSize(1));
 
 elements.widthButton.addEventListener("click", () => {
   readingWidth = readingWidth === "compact" ? "comfortable" : "compact";
@@ -583,6 +590,12 @@ elements.newTabButton.addEventListener("click", () => {
   } else {
     elements.fileInput.click();
   }
+});
+elements.titlebar.addEventListener("dblclick", (event) => {
+  if (event.target.closest("button, .document-tab")) {
+    return;
+  }
+  window.webkit?.messageHandlers?.toggleZoom?.postMessage({});
 });
 elements.fileInput.addEventListener("change", async () => {
   await openFiles(elements.fileInput.files);
