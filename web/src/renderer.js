@@ -107,9 +107,11 @@ function sanitizeImages(fragment, baseURL) {
     const isDataImage = /^data:image\//i.test(source);
     const isBlobImage = /^blob:/i.test(source);
     let isLocalImage = false;
+    let resolvedSource = null;
     if (source && !isDataImage && !isBlobImage) {
       try {
         const url = new URL(source, baseURL || document.baseURI);
+        resolvedSource = url.href;
         if (url.protocol === "mdreader:") {
           const root = new URL(baseURL || document.baseURI);
           isLocalImage = url.host === root.host && (!baseURL || url.pathname.startsWith(root.pathname));
@@ -119,6 +121,9 @@ function sanitizeImages(fragment, baseURL) {
       } catch {
         isLocalImage = false;
       }
+    }
+    if (isLocalImage && resolvedSource) {
+      image.setAttribute("src", resolvedSource);
     }
     if (!isDataImage && !isBlobImage && !isLocalImage) {
       image.removeAttribute("src");

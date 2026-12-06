@@ -334,7 +334,7 @@ function moveSearch(delta) {
 
 async function renderActiveDocument() {
   const tab = store.activeTab;
-  window.webkit?.messageHandlers?.documentChanged?.postMessage({ fileName: tab?.fileName ?? "MD Reader", resourceRoot: tab?.baseURL ?? null });
+  window.webkit?.messageHandlers?.documentChanged?.postMessage({ fileName: tab?.fileName ?? "MD Reader" });
   diagramDialog.close();
   displayedHeadingId = null;
   if (scrollSpyFrame !== null) {

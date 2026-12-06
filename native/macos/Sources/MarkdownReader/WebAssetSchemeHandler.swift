@@ -53,12 +53,7 @@ final class WebAssetSchemeHandler: NSObject, WKURLSchemeHandler {
             task.didReceive(data)
             task.didFinish()
         } catch {
-            NSLog("Markdown Reader resource error: \(error)")
-            if ProcessInfo.processInfo.environment["MD_READER_SMOKE_TEST"] == "1" {
-                let rootExists = FileManager.default.fileExists(atPath: root.path)
-                let targetExists = FileManager.default.fileExists(atPath: target.path)
-                NSLog("Markdown Reader resource diagnostic: url=\(url), root=\(root.path), target=\(target.path), rootExists=\(rootExists), targetExists=\(targetExists)")
-            }
+            NSLog("Markdown Reader resource error: \((error as NSError).code)")
             task.didFailWithError(error)
         }
     }

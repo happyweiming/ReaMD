@@ -92,9 +92,6 @@ final class MainWindowController: NSWindowController {
         case "documentChanged":
             guard let body = message.body as? [String: Any],
                   let fileName = body["fileName"] as? String else { return }
-            if ProcessInfo.processInfo.environment["MD_READER_SMOKE_TEST"] == "1" {
-                NSLog("Markdown Reader active document resource root: \(body["resourceRoot"] ?? "null")")
-            }
             window?.title = fileName
         case "openExternalURL":
             guard let body = message.body as? [String: Any],
@@ -250,11 +247,6 @@ final class MainWindowController: NSWindowController {
 
     private func flushPendingDocuments() {
         guard webReady, !pendingDocuments.isEmpty else { return }
-        if ProcessInfo.processInfo.environment["MD_READER_SMOKE_TEST"] == "1" {
-            for document in pendingDocuments {
-                NSLog("Markdown Reader document resource root: \(document.baseURL)")
-            }
-        }
         let documents = pendingDocuments.map(\.jsonObject)
         pendingDocuments.removeAll()
 

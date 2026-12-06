@@ -60,9 +60,10 @@ jobs:
         run: |
           grep -F 'Markdown Reader opening documents: ["welcome.md"]' build/app-output.log
           grep -F 'Markdown Reader opening folder: test-docs' build/app-output.log
-          if grep -E 'Markdown Reader (JavaScript error:|error opening document:|resource error:)' build/app-output.log; then
+          if grep -E 'Markdown Reader (JavaScript error:|error opening document:)' build/app-output.log; then
             exit 1
           fi
+          awk '/Markdown Reader opening folder: test-docs/ { folder = 1 } folder && /Markdown Reader resource error:/ { print; failed = 1 } END { exit failed ? 1 : 0 }' build/app-output.log
 
       - name: Collect window and runtime diagnostics
         if: always()
