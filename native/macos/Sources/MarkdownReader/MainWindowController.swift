@@ -247,6 +247,11 @@ final class MainWindowController: NSWindowController {
 
     private func flushPendingDocuments() {
         guard webReady, !pendingDocuments.isEmpty else { return }
+        if ProcessInfo.processInfo.environment["MD_READER_SMOKE_TEST"] == "1" {
+            for document in pendingDocuments {
+                NSLog("Markdown Reader document resource root: \(document.baseURL)")
+            }
+        }
         let documents = pendingDocuments.map(\.jsonObject)
         pendingDocuments.removeAll()
 
