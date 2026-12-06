@@ -25,9 +25,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ event: NSAppleEventDescriptor,
         replyEvent: NSAppleEventDescriptor
     ) {
-        guard let descriptorList = event.paramDescriptor(forKeyword: keyDirectObject)?.descriptorList else { return }
-        let urls = (1...max(descriptorList.numberOfItems, 0)).compactMap { index in
-            descriptorList.atIndex(index)?.urlDescriptor?.url
+        guard let descriptorList = event.paramDescriptor(forKeyword: keyDirectObject) else { return }
+        let urls = (0..<descriptorList.numberOfItems).compactMap { index in
+            descriptorList.atIndex(index + 1)?.urlDescriptor?.url
         }
         for url in urls where isDirectory(url) {
             windowController?.openFolder(url: url)
