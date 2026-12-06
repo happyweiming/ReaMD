@@ -100,10 +100,11 @@ final class MainWindowController: NSWindowController {
             guard !loadingDocumentIDs.contains(documentID) else { continue }
             loadingDocumentIDs.insert(documentID)
             let isNewDocument = openedDocuments[documentID] == nil
+            let addedFolderScope = !isNewDocument && folderURL != nil && openedDocuments[documentID]?.folderURL == nil
+            if let folderURL, isNewDocument || addedFolderScope {
+                retainSecurityScope(for: folderURL)
+            }
             if isNewDocument {
-                if let folderURL {
-                    retainSecurityScope(for: folderURL)
-                }
                 retainSecurityScope(for: url)
             }
 
@@ -115,7 +116,7 @@ final class MainWindowController: NSWindowController {
                         fileName: url.lastPathComponent,
                         source: source,
                         baseURL: existing.baseURL,
-                        folderURL: existing.folderURL
+                        folderURL: existing.folderURL ?? folderURL
                     )
                     openedDocuments[documentID] = updated
                     upsertPendingDocument(updated)
@@ -133,9 +134,9 @@ final class MainWindowController: NSWindowController {
             } catch {
                 if isNewDocument {
                     releaseSecurityScope(for: url)
-                    if let folderURL {
-                        releaseSecurityScope(for: folderURL)
-                    }
+                }
+                if let folderURL, isNewDocument || addedFolderScope {
+                    releaseSecurityScope(for: folderURL)
                 }
                 presentError(error, for: url)
             }

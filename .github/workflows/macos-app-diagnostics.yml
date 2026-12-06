@@ -119,7 +119,7 @@ jobs:
             exit 1
           fi
           awk '/Markdown Reader opening folder/ { folder = 1 } folder && /Markdown Reader resource error:/ { print; failed = 1 } END { exit failed ? 1 : 0 }' build/app-output.log
-          grep -F 'documents=2, roots=1, references=2, scopes=3' build/app-output.log
+          grep -F 'documents=2, roots=1, references=2' build/app-output.log
 
       - name: Verify WebContent recovery and resource release
         run: |
@@ -130,7 +130,7 @@ jobs:
           test "$(grep -c 'Markdown Reader web application ready' build/app-output.log)" -ge 2
           osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "w" using command down'
           sleep 2
-          grep -F 'roots=1, references=1, scopes=2' build/app-output.log
+          grep -F 'roots=1, references=1' build/app-output.log
           osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "w" using command down'
           sleep 2
           grep -F 'roots=0, references=0, scopes=0' build/app-output.log

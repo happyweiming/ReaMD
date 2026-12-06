@@ -47,6 +47,7 @@ let readingWidth = preferences.lineWidth;
 let displayedHeadingId = null;
 let scrollSpyFrame = null;
 let searchTimer = null;
+let diagramPreferenceTimer = null;
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const mobileLayout = window.matchMedia("(max-width: 820px)");
 
@@ -66,7 +67,12 @@ function applyReadingPreferences(options = {}) {
   elements.widthButton.title = elements.widthButton.getAttribute("aria-label");
   persistReadingPreferences();
   if (options.rerender !== false && store.activeTab && elements.article.querySelector(".diagram-block")) {
-    renderActiveDocument();
+    if (options.deferDiagrams) {
+      clearTimeout(diagramPreferenceTimer);
+      diagramPreferenceTimer = setTimeout(renderActiveDocument, 120);
+    } else {
+      renderActiveDocument();
+    }
   }
 }
 
@@ -357,6 +363,8 @@ async function renderActiveDocument() {
   const tab = store.activeTab;
   clearTimeout(searchTimer);
   searchTimer = null;
+  clearTimeout(diagramPreferenceTimer);
+  diagramPreferenceTimer = null;
   invalidateSearchIndex(elements.article);
   window.webkit?.messageHandlers?.documentChanged?.postMessage({ fileName: tab?.fileName ?? "MD Reader" });
   diagramDialog.close();
@@ -504,7 +512,7 @@ elements.fontSizeButton.addEventListener("click", () => {
 });
 elements.fontSizeSlider.addEventListener("input", () => {
   readingFontSize = Number(elements.fontSizeSlider.value);
-  applyReadingPreferences();
+  applyReadingPreferences({ deferDiagrams: true });
 });
 elements.fontSizeReset.addEventListener("click", () => {
   readingFontSize = 16;
