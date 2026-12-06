@@ -272,8 +272,8 @@
 - [x] 记录 DMG 大小、SHA-256 和未公证安装提示。
 
 **Verification:**
-- [x] 运行 47540777590 的全部步骤成功。
-- [x] DMG 文件约 1.3 MB，SHA-256 为 `112cdf364a3d6733be5c0d95f3036a4af01ecadf72b0c0a41acdac6500997012`。
+- [x] 运行 47596208538 的全部步骤成功，macOS runner 上实际启动应用并确认进程持续运行。
+- [x] DMG 文件约 1.3 MB，SHA-256 为 `e1ca69ebcf625c8fe1963ca6a5ded6e1b1b1c5b300b333355c1a44cb4b5a18ae`。
 - [ ] 在 M1 上实际安装并启动，继续 Native 验收。
 
 **Dependencies:** Task 14
