@@ -1,0 +1,48 @@
+name: Diagnose macOS app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose-app:
+    runs-on: macos-latest
+    env:
+      VERSION: 0.1.0
+      MD_READER_SMOKE_TEST: 1
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build and launch app
+        run: |
+          chmod +x scripts/*.sh scripts/*.command
+          scripts/build-mac-dmg.sh
+          open build/MarkdownReader.app
+          sleep 10
+
+      - name: Collect window and runtime diagnostics
+        run: |
+          {
+            echo '== Process =='
+            pgrep -fl MarkdownReader || true
+            echo '== Windows =='
+            osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get name of every window' || true
+            echo '== Signature =='
+            codesign -d --entitlements :- build/MarkdownReader.app || true
+            echo '== System log =='
+            log show --last 3m --predicate 'process == "MarkdownReader" OR process == "com.apple.WebKit.WebContent" OR process == "com.apple.WebKit.Networking"' --style compact || true
+          } > build/diagnostics.txt
+          screencapture -x build/md-reader-screen.png
+
+      - name: Upload diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: MD-Reader-diagnostics
+          path: |
+            build/diagnostics.txt
+            build/md-reader-screen.png
+          if-no-files-found: warn
+          retention-days: 14
