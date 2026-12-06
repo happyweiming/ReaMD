@@ -165,7 +165,16 @@ arm64 构建可在目标 M1 系统启动；无 Rosetta 依赖；错误日志可�
 3. 若失败，保留并发回完整终端输出；若成功，应用位于 `build/MarkdownReader.app` 并自动启动。
 4. 依次执行 N-01 至 N-06，再记录结果和内存基线。
 
-当前状态：原生源码、资源同步、plist、桥接符号及 shell 静态检查已完成；Ubuntu 无法编译 AppKit，因此 N-01 至 N-06 尚未执行，不能标记为 Native 0.1 验收完成。
+当前状态：GitHub Actions 的 macOS 26 arm64 环境已验证原生文件/文件夹打开、JS ready 握手、Markdown 与 Mermaid 渲染、授权目录相对图片、DMG 挂载后冷启动。上述结果不等同于目标 M1 的全部 N-01 至 N-06 验收；Finder 拖放、打开面板、完整快捷键、路径穿越运行用例和 M1 性能仍需实机确认。
+
+### Native CI 验证记录
+
+验证提交：`3f5ec1a0e9526ef14634f74b5522d72620c2c38e`；诊断运行：[47631884200](https://github.com/happyweiming/markdown-reader/actions/runs/47631884200)。
+
+- 正在运行时的 `open -a`、AppleScript 单文件和文件夹事件均成功；单独文件访问未授权的同目录图片返回错误 257，打开文件夹后相对图片成功。
+- 从生成的 DMG 挂载应用后，冷启动打开文件成功；正文、目录、多标签和 Mermaid 有实际截图，JS 桥接无异常。
+- 空启动时主进程 RSS 约 90 MB、WebContent 约 59 MB；含 Mermaid 的冷启动文档主进程约 93 MB、WebContent 约 115 MB。CI 中还存在其他 WebKit 进程，且 RSS 包含共享内存，因此这些数值仅作粗略基线，不作为 M1 内存承诺。
+- DMG 可挂载，二进制为 arm64，ad-hoc 签名和沙盒校验通过；未做 Developer ID 签名或公证。
 
 ### DMG 安装包获取
 
