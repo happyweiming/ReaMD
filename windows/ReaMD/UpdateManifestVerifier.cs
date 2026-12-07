@@ -59,6 +59,7 @@ public static partial class UpdateManifestVerifier
             throw new UpdateManifestVerificationException("更新清单格式无效。");
         }
 
+        UpdateSigningKey? signingKey = null;
         using (envelope)
         {
             if (!envelope.RootElement.TryGetProperty("keyId", out var keyIdElement) ||
@@ -68,7 +69,7 @@ public static partial class UpdateManifestVerifier
             }
 
             var keyId = keyIdElement.GetString() ?? "";
-            var signingKey = trustedKeys.FirstOrDefault(key => key.KeyId == keyId);
+            signingKey = trustedKeys.FirstOrDefault(key => key.KeyId == keyId);
             if (signingKey is null)
                 throw new UpdateManifestVerificationException("更新清单签名密钥不受信任。");
 
@@ -121,6 +122,8 @@ public static partial class UpdateManifestVerifier
             throw new UpdateManifestVerificationException("更新包 SHA-256 校验失败。");
         }
 
+        if (signingKey is null)
+            throw new UpdateManifestVerificationException("更新清单签名密钥不受信任。");
         return new VerifiedUpdateManifest(signingKey.KeyId, document.ReleaseTag, document.Version, document.PackageFileName);
     }
 
