@@ -21,10 +21,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Run Windows unit tests
-        shell: pwsh
-        run: dotnet test windows/ReaMD.Tests/ReaMD.Tests.csproj --configuration Release
-
       - name: Read release version
         shell: bash
         run: |
@@ -32,6 +28,10 @@ jobs:
           source scripts/release/read-version.sh
           echo "REAMD_VERSION=$MARKETING_VERSION" >> "$GITHUB_ENV"
           echo "REAMD_BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Run Windows unit tests
+        shell: pwsh
+        run: dotnet test windows/ReaMD.Tests/ReaMD.Tests.csproj --configuration Release -p:Version=$env:REAMD_VERSION
 
       - name: Publish Windows x64 app
         shell: pwsh
@@ -42,7 +42,8 @@ jobs:
             --self-contained true `
             --output build/windows-x64 `
             -p:PublishSingleFile=true `
-            -p:IncludeNativeLibrariesForSelfExtract=true
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:Version=$env:REAMD_VERSION
 
       - name: Install WebView2 Runtime
         shell: pwsh

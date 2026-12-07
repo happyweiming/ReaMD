@@ -20,10 +20,18 @@ jobs:
       - name: Install WebView2 Runtime
         run: choco install webview2-runtime --yes --no-progress
 
+      - name: Read release versions
+        shell: bash
+        run: |
+          chmod +x scripts/release/*.sh
+          source scripts/release/read-version.sh
+          echo "OLD_VERSION=$MARKETING_VERSION" >> "$GITHUB_ENV"
+          echo "NEW_VERSION=0.2.5" >> "$GITHUB_ENV"
+
       - name: Publish app
         shell: pwsh
         run: |
-          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=$env:OLD_VERSION
 
       - name: Pack old and new Velopack releases
         shell: pwsh

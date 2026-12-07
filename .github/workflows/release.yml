@@ -52,11 +52,12 @@ jobs:
           echo "REAMD_VERSION=$MARKETING_VERSION" >> "$GITHUB_ENV"
           echo "REAMD_BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
       - name: Run Windows unit tests
-        run: dotnet test windows/ReaMD.Tests/ReaMD.Tests.csproj --configuration Release
+        shell: pwsh
+        run: dotnet test windows/ReaMD.Tests/ReaMD.Tests.csproj --configuration Release -p:Version=$env:REAMD_VERSION
       - name: Publish Windows app
         shell: pwsh
         run: |
-          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=$env:REAMD_VERSION
       - name: Smoke test Windows app
         shell: pwsh
         run: |
