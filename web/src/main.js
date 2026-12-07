@@ -26,6 +26,7 @@ const elements = {
   newTabButton: document.querySelector("#new-tab-button"),
   outline: document.querySelector("#outline"),
   readerScroll: document.querySelector("#reader-scroll"),
+  reloadButton: document.querySelector("#reload-button"),
   sampleList: document.querySelector("#sample-list"),
   searchClose: document.querySelector("#search-close"),
   searchInput: document.querySelector("#search-input"),
@@ -50,6 +51,7 @@ let displayedHeadingId = null;
 let scrollSpyFrame = null;
 let searchTimer = null;
 let diagramPreferenceTimer = null;
+let pendingReloadDocumentID = null;
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const mobileLayout = window.matchMedia("(max-width: 820px)");
 
@@ -371,6 +373,7 @@ async function renderActiveDocument() {
   diagramPreferenceTimer = null;
   invalidateSearchIndex(elements.article);
   postNativeMessage("documentChanged", { fileName: tab?.fileName ?? "ReaMD" });
+  elements.reloadButton.disabled = !tab?.documentID;
   diagramDialog.close();
   displayedHeadingId = null;
   if (scrollSpyFrame !== null) {
@@ -600,6 +603,9 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
     readingFontSize = 17;
     applyReadingPreferences();
+  } else if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === "r" && store.activeTab?.documentID) {
+    event.preventDefault();
+    reloadActiveDocument();
   } else if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === "f" && store.activeTab) {
     event.preventDefault();
     openSearch();
@@ -641,6 +647,15 @@ elements.article.addEventListener("click", (event) => {
   }
 });
 
+function reloadActiveDocument() {
+  const documentID = store.activeTab?.documentID;
+  if (!documentID) {
+    return;
+  }
+  pendingReloadDocumentID = documentID;
+  postNativeMessage("reloadDocument", { documentID });
+}
+
 function openFilePicker() {
   if (window.mdReaderNative) {
     postNativeMessage("openFiles", {});
@@ -650,6 +665,7 @@ function openFilePicker() {
 }
 
 elements.newTabButton.addEventListener("click", openFilePicker);
+elements.reloadButton.addEventListener("click", reloadActiveDocument);
 elements.emptyOpenButton.addEventListener("click", openFilePicker);
 elements.titlebar.addEventListener("dblclick", (event) => {
   if (event.target.closest("button, .document-tab")) {
@@ -672,6 +688,12 @@ elements.readerScroll.addEventListener("scroll", () => {
   if (store.activeTab) {
     store.activeTab.scrollTop = elements.readerScroll.scrollTop;
     scheduleScrollSpy();
+  }
+});
+
+window.addEventListener("contextmenu", (event) => {
+  if (window.mdReaderNative) {
+    event.preventDefault();
   }
 });
 
@@ -714,11 +736,16 @@ window.mdReaderOpenDocuments = (documents) => {
     });
   }
   renderActiveDocument();
+  if (pendingReloadDocumentID && documents.some((document) => document.documentID === pendingReloadDocumentID)) {
+    pendingReloadDocumentID = null;
+    showToast("已重新读取当前文档");
+  }
 };
 
 window.mdReaderOpenSearch = openSearch;
 window.mdReaderMoveSearch = moveSearch;
 window.mdReaderToggleSidebar = () => elements.sidebarToggle.click();
+window.mdReaderReloadDocument = reloadActiveDocument;
 window.mdReaderChangeFontSize = changeReadingFontSize;
 window.mdReaderResetFontSize = () => {
   readingFontSize = 17;
@@ -734,6 +761,7 @@ window.mdReaderCloseTab = () => {
 
 applyReadingPreferences({ rerender: false });
 applyTheme();
+elements.reloadButton.hidden = !window.mdReaderNative;
 updateSidebarState();
 renderSampleList();
 if (!window.mdReaderNative) {

@@ -38,6 +38,7 @@
 | `window.mdReaderOpenSearch()` | `undefined` | 显示并聚焦查找栏 |
 | `window.mdReaderMoveSearch(delta)` | `undefined` | `1` 下一个，`-1` 上一个 |
 | `window.mdReaderToggleSidebar()` | `undefined` | 切换目录 |
+| `window.mdReaderReloadDocument()` | `undefined` | 按文档 ID 重新读取当前原生文件，不刷新 WebView |
 | `window.mdReaderChangeFontSize(delta)` | `undefined` | 字号增减 1px，限制在 15–24px |
 | `window.mdReaderResetFontSize()` | `undefined` | 恢复 17px |
 | `window.mdReaderCloseTab()` | `boolean` | 关闭活动标签；返回关闭后是否仍有标签 |
@@ -73,6 +74,12 @@
 `postNativeMessage("startWindowDrag", {})`
 
 标题栏空白区域首次鼠标按下时发送。macOS 记录按下时的鼠标与窗口坐标，在按住左键期间按坐标增量更新窗口位置，并在松开或窗口销毁时停止计时器；Windows 使用原生标题栏拖动消息。第二次点击和标签/按钮操作不会触发拖拽，因此双击缩放保持可用。
+
+### `reloadDocument`
+
+`postNativeMessage("reloadDocument", { documentID })`
+
+按标准化文档 ID 重新读取当前文件并更新既有标签，保留其他标签、滚动位置和搜索状态；读取失败时保留旧内容。状态栏刷新图标和 Cmd/Ctrl+R 使用此消息，不重新加载 WebView。原生版禁用默认右键菜单，避免误触网页 Reload 清空 Web 层标签状态。
 
 ### `openFiles`
 

@@ -238,6 +238,13 @@ public sealed class MainForm : Form
                 case "startWindowDrag":
                     StartWindowDrag();
                     break;
+                case "reloadDocument":
+                    string documentID = body.GetProperty("documentID").GetString() ?? "";
+                    if (openedDocuments.TryGetValue(documentID, out var document))
+                    {
+                        _ = OpenDocumentsAsync(new[] { documentID }, document.FolderURL);
+                    }
+                    break;
                 case "openFiles":
                     OpenFiles();
                     break;
@@ -481,6 +488,9 @@ public sealed class MainForm : Form
                 break;
             case Keys.B:
                 _ = webView.CoreWebView2.ExecuteScriptAsync("window.mdReaderToggleSidebar()");
+                break;
+            case Keys.R:
+                _ = webView.CoreWebView2.ExecuteScriptAsync("window.mdReaderReloadDocument()");
                 break;
             case Keys.Oemplus:
             case Keys.Add:

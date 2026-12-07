@@ -118,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         fileItem.submenu = fileMenu
         fileMenu.addItem(menuItem("打开…", action: #selector(MainWindowController.openFiles(_:)), key: "o", target: windowController))
         fileMenu.addItem(menuItem("打开文件夹…", action: #selector(MainWindowController.openFolder(_:)), key: "", target: windowController))
+        fileMenu.addItem(menuItem("重新读取当前文档", action: #selector(MainWindowController.reloadDocument(_:)), key: "r", target: windowController))
         fileMenu.addItem(menuItem("关闭标签/窗口", action: #selector(MainWindowController.closeDocument(_:)), key: "w", target: windowController))
 
         let editItem = NSMenuItem()

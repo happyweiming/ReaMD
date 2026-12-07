@@ -62,6 +62,7 @@ final class MainWindowController: NSWindowController {
         configuration.userContentController.add(messageHandler, name: "preferencesChanged")
         configuration.userContentController.add(messageHandler, name: "toggleZoom")
         configuration.userContentController.add(messageHandler, name: "startWindowDrag")
+        configuration.userContentController.add(messageHandler, name: "reloadDocument")
         configuration.userContentController.add(messageHandler, name: "openExternalURL")
 
         let view = WKWebView(frame: .zero, configuration: configuration)
@@ -255,6 +256,11 @@ final class MainWindowController: NSWindowController {
             NSLog("Markdown Reader toggle zoom; isZoomed=\(window?.isZoomed == true)")
         case "startWindowDrag":
             startWindowDrag()
+        case "reloadDocument":
+            guard let body = message.body as? [String: Any],
+                  let documentID = body["documentID"] as? String,
+                  let document = openedDocuments[documentID] else { return }
+            openDocuments(urls: [URL(fileURLWithPath: documentID)], folderURL: document.folderURL)
         case "openExternalURL":
             guard let body = message.body as? [String: Any],
                   let href = body["href"] as? String,
@@ -352,6 +358,10 @@ final class MainWindowController: NSWindowController {
         } catch {
             presentError(error, for: url)
         }
+    }
+
+    @objc func reloadDocument(_ sender: Any?) {
+        evaluateJavaScript("window.mdReaderReloadDocument()")
     }
 
     @objc func closeDocument(_ sender: Any?) {

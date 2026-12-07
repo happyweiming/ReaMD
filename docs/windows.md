@@ -34,4 +34,4 @@ Windows 与 macOS 共用 `web/styles/tokens.css`：17px 正文、812px 舒适行
 - `toggleZoom`：最大化与还原。
 - `openExternalURL`：HTTP/HTTPS 确认后交给系统浏览器。
 
-命令行文件和文件夹、原生拖放、Ctrl+O/F/W/B 和字号快捷键均可使用。标题栏空白处支持原生窗口拖动，双击可最大化/还原；WebView2 Runtime 缺失或页面初始化失败时显示明确错误。
+命令行文件和文件夹、原生拖放、Ctrl+O/F/W/B/R 和字号快捷键均可使用。标题栏空白处支持原生窗口拖动，双击可最大化/还原；右下角刷新图标或 Ctrl+R 仅重新读取当前文件，保留其他标签。WebView2 Runtime 缺失或页面初始化失败时显示明确错误。

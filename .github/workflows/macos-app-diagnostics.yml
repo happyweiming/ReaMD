@@ -182,6 +182,18 @@ jobs:
           pbpaste | grep -F '原生文件验收'
           pbpaste | grep -F '相对路径图片'
 
+      - name: Verify current document reload from disk
+        run: |
+          printf '\n## 本地更新验证\n\nReaMD-RELOAD-OK\n' >> build/test-docs/welcome.md
+          pbcopy </dev/null
+          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "r" using command down'
+          sleep 3
+          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "a" using command down'
+          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "c" using command down'
+          sleep 1
+          pbpaste | grep -F 'ReaMD-RELOAD-OK'
+          grep -F 'documents=2, roots=1, references=2' build/app-output.log
+
       - name: Verify WebContent recovery and resource release
         run: |
           WEB_CONTENT_PID=$(pgrep -n -f 'com.apple.WebKit.WebContent')

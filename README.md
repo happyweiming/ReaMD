@@ -6,6 +6,7 @@ ReaMD is a lightweight, read-only Markdown reader for **macOS (Apple Silicon)** 
 
 - Read `.md` and `.markdown` files without modifying them
 - Multiple document tabs
+- Manual reload of the current file without resetting other tabs (`Cmd/Ctrl+R`)
 - Table of contents with scroll tracking
 - In-document keyword search
 - Mermaid `flowchart` / `graph` preview and zoom
