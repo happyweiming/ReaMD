@@ -40,7 +40,10 @@ cp "$ROOT/native/macos/Resources/Info.plist" "$CONTENTS/Info.plist"
 "$ROOT/scripts/release/configure-mac-info.sh" "$CONTENTS/Info.plist"
 cp -R "$ROOT/native/macos/Sources/MarkdownReader/Resources/Web/" "$CONTENTS/Resources/Web/"
 
-SPARKLE_FRAMEWORK_SOURCE="$(find "$BIN_DIR/.." -maxdepth 6 -path '*/Sparkle.framework' -type d | head -n 1)"
+SPARKLE_FRAMEWORK_SOURCE="$BIN_DIR/Sparkle.framework"
+if [[ ! -d "$SPARKLE_FRAMEWORK_SOURCE" ]]; then
+  SPARKLE_FRAMEWORK_SOURCE="$(find "$BIN_DIR" -maxdepth 6 -path '*/Sparkle.framework' -type d | head -n 1)"
+fi
 if [[ -z "$SPARKLE_FRAMEWORK_SOURCE" ]]; then
   echo "未找到 Sparkle.framework。" >&2
   exit 1
@@ -70,7 +73,7 @@ for size in 16 32 128 256 512; do
   sips -z "$retina_size" "$retina_size" "$ICON_SOURCE" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$ICONSET" -o "$CONTENTS/Resources/MDReader.icns"
-codesign --force --sign - --entitlements "$ROOT/native/macos/Resources/Entitlements.plist" "$APP"
+codesign --force --sign "$SIGN_IDENTITY" ${RUNTIME_FLAG[@]+"${RUNTIME_FLAG[@]}"} --entitlements "$ROOT/native/macos/Resources/Entitlements.plist" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 plutil -lint "$CONTENTS/Info.plist"
 file "$CONTENTS/MacOS/MarkdownReader"

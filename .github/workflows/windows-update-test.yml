@@ -55,10 +55,10 @@ jobs:
           mkdir -p build/update-source
           cp build/packages-new/* build/update-source/
           key_file="$(mktemp)"
+          trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$WINDOWS_UPDATE_SIGNING_PRIVATE_KEY" > "$key_file"
           chmod 600 "$key_file"
           WINDOWS_UPDATE_SIGNING_PRIVATE_KEY_FILE="$key_file" ./scripts/release/generate-windows-manifest.sh 0.2.5 v0.2.5 "$(find build/update-source -name '*-full.nupkg' -print -quit)" build/update-source
-          rm -f "$key_file"
 
       - name: Install old version
         shell: pwsh

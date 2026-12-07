@@ -20,8 +20,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "${{ inputs.tag }}" --json isDraft,assets \
-            --jq '{isDraft, assets:[.assets[].name]}'
+          release_json="$(gh release view "${{ inputs.tag }}" --json isDraft,name,assets)"
+          printf '%s\n' "$release_json"
+          printf '%s' "$release_json" | jq -e '.isDraft == true' >/dev/null
+          printf '%s' "$release_json" | jq -e '
+            [.assets[].name] as $names |
+            ($names | map(test("^ReaMD-.*-arm64\\.dmg$")) | any) and
+            ($names | index("appcast.xml") != null) and
+            ($names | map(test("^ReaMD-.*-Setup\\.exe$")) | any) and
+            ($names | index("releases.stable.json") != null) and
+            ($names | index("windows-update-manifest.json") != null) and
+            ($names | index("windows-update-manifest.json.sig") != null) and
+            ($names | index("SHA256SUMS.txt") != null)
+          ' >/dev/null
       - name: Publish draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,5 +42,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "${{ inputs.tag }}" --json isDraft,name,assets \
-            --jq '{isDraft, name, assets:[.assets[].name]}'
+          release_json="$(gh release view "${{ inputs.tag }}" --json isDraft,name,assets)"
+          printf '%s\n' "$release_json"
+          printf '%s' "$release_json" | jq -e '.isDraft == false' >/dev/null

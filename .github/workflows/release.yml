@@ -17,11 +17,21 @@ jobs:
         env:
           SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY }}
           REAMD_SPARKLE_PUBLIC_ED_KEY: ${{ secrets.REAMD_SPARKLE_PUBLIC_ED_KEY }}
+          REAMD_REQUIRE_SPARKLE_PUBLIC_ED_KEY: 1
+          MACOS_DEVELOPER_ID_P12_BASE64: ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_DEVELOPER_ID_NAME: ${{ secrets.MACOS_DEVELOPER_ID_NAME }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_APP_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
         run: |
           chmod +x scripts/*.sh scripts/*.command scripts/release/*.sh
+          source scripts/release/import-mac-signing.sh
           scripts/build-mac-dmg.sh
+          DMG_PATH="$(find build -maxdepth 1 -name 'ReaMD-*-arm64.dmg' -print -quit)"
+          ./scripts/release/notarize-mac-dmg.sh "$DMG_PATH"
           mkdir -p build/sparkle-feed
-          cp "$(find build -maxdepth 1 -name 'ReaMD-*-arm64.dmg' -print -quit)" build/sparkle-feed/
+          cp "$DMG_PATH" build/sparkle-feed/
           GENERATE_APPCAST_PATH="$(find native/macos/.build -path '*/bin/generate_appcast' -type f -print -quit)"
           test -n "$GENERATE_APPCAST_PATH"
           export GENERATE_APPCAST_PATH
@@ -82,10 +92,10 @@ jobs:
           WINDOWS_UPDATE_SIGNING_PRIVATE_KEY: ${{ secrets.WINDOWS_UPDATE_SIGNING_PRIVATE_KEY }}
         run: |
           key_file="$(mktemp)"
+          trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$WINDOWS_UPDATE_SIGNING_PRIVATE_KEY" > "$key_file"
           chmod 600 "$key_file"
-          ./scripts/release/generate-windows-manifest.sh "$REAMD_VERSION" "v$REAMD_VERSION" "$(find build/windows-packages -name '*-full.nupkg' -print -quit)" build/windows-packages
-          rm -f "$key_file"
+          WINDOWS_UPDATE_SIGNING_PRIVATE_KEY_FILE="$key_file" ./scripts/release/generate-windows-manifest.sh "$REAMD_VERSION" "v$REAMD_VERSION" "$(find build/windows-packages -name '*-full.nupkg' -print -quit)" build/windows-packages
       - name: Upload Windows release inputs
         uses: actions/upload-artifact@v5
         with:

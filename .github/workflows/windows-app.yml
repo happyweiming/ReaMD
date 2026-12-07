@@ -110,10 +110,10 @@ jobs:
           WINDOWS_UPDATE_SIGNING_PRIVATE_KEY: ${{ secrets.WINDOWS_UPDATE_SIGNING_PRIVATE_KEY }}
         run: |
           key_file="$(mktemp)"
+          trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$WINDOWS_UPDATE_SIGNING_PRIVATE_KEY" > "$key_file"
           chmod 600 "$key_file"
           WINDOWS_UPDATE_SIGNING_PRIVATE_KEY_FILE="$key_file" ./scripts/release/generate-windows-manifest.sh "$REAMD_VERSION" "v$REAMD_VERSION" "$(find build/windows-packages -name '*-full.nupkg' -print -quit)" build/windows-packages
-          rm -f "$key_file"
 
       - name: Upload Windows app
         uses: actions/upload-artifact@v5
