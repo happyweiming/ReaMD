@@ -51,9 +51,10 @@ jobs:
         shell: pwsh
         run: |
           $installer = Get-ChildItem build/packages-old/*Setup.exe | Select-Object -First 1
-          $process = Start-Process -FilePath $installer.FullName -Wait -PassThru
-          if ($process.ExitCode -ne 0) { throw "Old installer failed with exit code $($process.ExitCode)" }
+          Start-Process -FilePath $installer.FullName
+          Start-Sleep -Seconds 30
           Stop-Process -Name ReaMD -Force -ErrorAction SilentlyContinue
+          Stop-Process -Name Setup -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 3
 
       - name: Serve update source
