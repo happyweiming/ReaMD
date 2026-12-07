@@ -92,10 +92,14 @@ jobs:
       - name: Verify updated version
         shell: pwsh
         run: |
-          Start-Sleep -Seconds 10
           $exe = "$env:LOCALAPPDATA\com.liweiming.readmd\current\ReaMD.exe"
+          $updated = $false
+          for ($attempt = 0; $attempt -lt 60; $attempt++) {
+            Start-Sleep -Seconds 2
+            if ((Get-Item $exe).VersionInfo.ProductVersion -eq "0.2.5") { $updated = $true; break }
+          }
           $version = (Get-Item $exe).VersionInfo.ProductVersion
-          if ($version -ne "0.2.5") { throw "Expected updated version 0.2.5, got $version" }
+          if (-not $updated) { throw "Expected updated version 0.2.5, got $version" }
 
       - name: Stop update server
         shell: pwsh
