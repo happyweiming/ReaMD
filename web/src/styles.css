@@ -507,7 +507,7 @@ svg {
 }
 
 .primary-action:hover {
-  background: #1b62c4;
+  background: color-mix(in srgb, var(--accent) 88%, black);
 }
 
 :root[data-theme="dark"] .primary-action {
@@ -515,7 +515,7 @@ svg {
 }
 
 :root[data-theme="dark"] .primary-action:hover {
-  background: #a5c6ff;
+  background: color-mix(in srgb, var(--accent) 82%, white);
 }
 
 .empty-shortcut {
