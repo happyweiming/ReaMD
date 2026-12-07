@@ -403,14 +403,14 @@
 **Description:** 在 Program 初始化 Velopack，在 MainForm 增加仅安装态可用的更新菜单和状态机。
 
 **Acceptance criteria:**
-- [ ] Setup 安装实例显示“检查更新”，便携 ZIP 隐藏入口并提示手动下载。
+- [x] Setup 安装实例显示“检查更新”，便携 ZIP 隐藏入口并提示手动下载。
 - [ ] 检查、下载、验签、确认重启状态不能重复触发。
-- [ ] 清单验证和完整包哈希通过前不得调用 ApplyUpdatesAndRestart。
+- [x] 清单验证和完整包哈希通过前不得调用外部更新器。
 - [ ] 更新重启前提示当前标签会关闭，磁盘 Markdown 文件不被修改。
 
 **Verification:**
 - [x] Windows CI 单元测试与 GUI smoke 通过（运行 `47862654607`）。
-- [ ] 本地隔离 packages 目录完成旧版到新版模拟升级。
+- [x] 本地隔离 packages 目录完成 0.2.4 → 0.2.5 升级（运行 `47885700662`）。
 
 **Dependencies:** Tasks 21–22
 
