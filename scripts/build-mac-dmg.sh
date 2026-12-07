@@ -39,6 +39,31 @@ cp "$BIN_DIR/MarkdownReader" "$CONTENTS/MacOS/MarkdownReader"
 cp "$ROOT/native/macos/Resources/Info.plist" "$CONTENTS/Info.plist"
 "$ROOT/scripts/release/configure-mac-info.sh" "$CONTENTS/Info.plist"
 cp -R "$ROOT/native/macos/Sources/MarkdownReader/Resources/Web/" "$CONTENTS/Resources/Web/"
+
+SPARKLE_FRAMEWORK_SOURCE="$(find "$BIN_DIR/.." -maxdepth 6 -path '*/Sparkle.framework' -type d | head -n 1)"
+if [[ -z "$SPARKLE_FRAMEWORK_SOURCE" ]]; then
+  echo "未找到 Sparkle.framework。" >&2
+  exit 1
+fi
+mkdir -p "$CONTENTS/Frameworks"
+cp -R "$SPARKLE_FRAMEWORK_SOURCE" "$CONTENTS/Frameworks/Sparkle.framework"
+SPARKLE_FRAMEWORK="$CONTENTS/Frameworks/Sparkle.framework"
+SIGN_IDENTITY="${REAMD_MAC_CODE_SIGN_IDENTITY:-}"
+RUNTIME_FLAG=()
+if [[ -n "$SIGN_IDENTITY" ]]; then
+  RUNTIME_FLAG=(--options runtime)
+else
+  SIGN_IDENTITY="-"
+fi
+for target in \
+  "$SPARKLE_FRAMEWORK/Versions/B/XPCServices/Installer.xpc" \
+  "$SPARKLE_FRAMEWORK/Versions/B/Autoupdate" \
+  "$SPARKLE_FRAMEWORK/Versions/B/Updater.app" \
+  "$SPARKLE_FRAMEWORK"; do
+  if [[ -e "$target" ]]; then
+    codesign --force --sign "$SIGN_IDENTITY" "${RUNTIME_FLAG[@]}" "$target"
+  fi
+done
 for size in 16 32 128 256 512; do
   retina_size=$((size * 2))
   sips -z "$size" "$size" "$ICON_SOURCE" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null

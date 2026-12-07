@@ -31,6 +31,8 @@ jobs:
           test "$(pgrep -x MarkdownReader | wc -l | tr -d ' ')" = "1"
           ps -axo pid,ppid,rss,comm | awk '/MarkdownReader|com.apple.WebKit.WebContent|com.apple.WebKit.Networking|com.apple.WebKit.GPU/ && !/awk/ {print}' > build/memory-startup.txt
           test -s build/ReaMD.app/Contents/Resources/MDReader.icns
+          test -d build/ReaMD.app/Contents/Frameworks/Sparkle.framework
+          otool -L build/ReaMD.app/Contents/MacOS/MarkdownReader | grep -F '@rpath/Sparkle.framework'
           screencapture -x build/md-reader-empty.png
 
       - name: Verify titlebar double click zoom

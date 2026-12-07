@@ -1,4 +1,5 @@
 import AppKit
+import Sparkle
 import UniformTypeIdentifiers
 import WebKit
 
@@ -49,6 +50,7 @@ final class MainWindowController: NSWindowController {
     private var windowDragStartMouseLocation = NSPoint.zero
     private var windowDragStartOrigin = NSPoint.zero
 
+    private lazy var updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
     private lazy var webView: WKWebView = {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
@@ -364,6 +366,10 @@ final class MainWindowController: NSWindowController {
 
     @objc func reloadDocument(_ sender: Any?) {
         evaluateJavaScript("window.mdReaderReloadDocument()")
+    }
+
+    @objc func checkForUpdates(_ sender: Any?) {
+        updater.checkForUpdates(sender)
     }
 
     @objc func closeDocument(_ sender: Any?) {
