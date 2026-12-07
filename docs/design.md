@@ -234,3 +234,7 @@ Web 0.1 完成时，`docs/acceptance.md` 的 W-01 至 W-10 全部通过，页面
 2. “同时预览多个文件”是否必须同窗口并排：默认首版标签页，多窗口/分屏进入 P1。
 3. 关键词搜索是否必须首版覆盖整个文件夹：默认首版仅当前文件。
 4. Mermaid 兼容性：默认使用官方 Mermaid.js 11.12.0，避免 Mermaid 12 的 Safari 17.4+ 基线；macOS 13 Safari 的实际表现仍需在 M1 上确认。
+
+## 13. 应用内更新（设计待评审）
+
+远程应用更新采用 Sparkle 2（macOS）与 Velopack（Windows）的分平台方案，详细设计见 `docs/auto-update-design.md`。该功能尚未实施；在文档评审和更新签名方案确认前，不改变现有发布流程。

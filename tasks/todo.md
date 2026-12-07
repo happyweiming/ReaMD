@@ -356,3 +356,132 @@
 **Verification:** macOS CI、真实浏览器、DMG 挂载冷启动及校验和。
 
 **Dependencies:** Tasks 16–19
+
+## Task 21: 建立统一版本、buildNumber 与更新配置
+
+**Description:** 将当前分散的 0.2.3 版本改为单一版本源，并为 macOS 内部 buildNumber、更新 feed 和密钥注入提供构建参数。
+
+**Acceptance criteria:**
+- [ ] `config/version.json` 包含 marketingVersion 0.2.4 与 buildNumber 2。
+- [ ] macOS Info.plist 的 CFBundleShortVersionString/CFBundleVersion 由版本文件生成。
+- [ ] Windows 版本和 Release 包名由同一版本文件派生。
+- [ ] 仓库不包含任何更新私钥。
+
+**Verification:**
+- [ ] shell/Python 语法与 JSON 校验通过。
+- [ ] macOS CI 构建产物显示 0.2.4/2。
+- [ ] Windows CI 构建产物版本为 0.2.4。
+
+**Dependencies:** `docs/auto-update-design.md`
+
+**Files likely touched:** `config/version.json`、`scripts/build-mac-dmg.sh`、`native/macos/Resources/Info.plist`、`windows/ReaMD/ReaMD.csproj`、release workflows
+
+**Estimated scope:** Medium
+
+## Task 22: 用测试驱动实现 Windows 独立更新清单验签
+
+**Description:** 实现 schema、keyId、通道、版本、包名和 SHA-256 验证，先以 xUnit 覆盖正反路径。
+
+**Acceptance criteria:**
+- [ ] 有效 detached Ed25519 签名和匹配资产通过。
+- [ ] 签名错误、未知 keyId、字段篡改、包名/版本/通道/哈希不匹配全部失败。
+- [ ] 清单和签名大小有上限，错误信息不泄露密钥材料。
+- [ ] 现有 Windows 资源根测试继续通过。
+
+**Verification:**
+- [ ] `dotnet test windows/ReaMD.Tests/ReaMD.Tests.csproj --configuration Release`
+- [ ] Windows CI 构建通过。
+
+**Dependencies:** Task 21
+
+**Files likely touched:** `windows/ReaMD/UpdateManifest.cs`、`UpdateVerification.cs`、`ReaMD.csproj`、`ReaMD.Tests/UpdateVerificationTests.cs`
+
+**Estimated scope:** Medium
+
+## Task 23: 接入 Velopack 并区分 Setup、便携和待重启状态
+
+**Description:** 在 Program 初始化 Velopack，在 MainForm 增加仅安装态可用的更新菜单和状态机。
+
+**Acceptance criteria:**
+- [ ] Setup 安装实例显示“检查更新”，便携 ZIP 隐藏入口并提示手动下载。
+- [ ] 检查、下载、验签、确认重启状态不能重复触发。
+- [ ] 清单验证和完整包哈希通过前不得调用 ApplyUpdatesAndRestart。
+- [ ] 更新重启前提示当前标签会关闭，磁盘 Markdown 文件不被修改。
+
+**Verification:**
+- [ ] Windows CI 单元测试与 GUI smoke 通过。
+- [ ] 本地隔离 packages 目录完成旧版到新版模拟升级。
+
+**Dependencies:** Tasks 21–22
+
+**Files likely touched:** `Program.cs`、`MainForm.cs`、`UpdateService.cs`、`ReaMD.csproj`、Windows workflow
+
+**Estimated scope:** Medium
+
+## Task 24: 接入 Sparkle 2 并解决非 Xcode framework 嵌入
+
+**Description:** 为 SwiftPM/AppKit 应用接入 Sparkle 2.10.1、标准更新菜单和沙盒 XPC 要求。
+
+**Acceptance criteria:**
+- [ ] `Sparkle.framework` 被嵌入 `Contents/Frameworks` 且 rpath 指向 loader 相对目录。
+- [ ] XPC、Autoupdate、Updater、framework、外层 App 分别签名。
+- [ ] Info.plist 注入 SUFeedURL、SUPublicEDKey 和沙盒/签名 feed 设置。
+- [ ] 只读 DMG/App Translocation 有明确提示，现有阅读回归无变化。
+
+**Verification:**
+- [ ] macOS 完整诊断通过，应用启动后 framework 可加载。
+- [ ] codesign 与 entitlements 检查通过。
+- [ ] 隔离 appcast 完成旧版到新版。
+
+**Dependencies:** Task 21
+
+**Files likely touched:** `Package.swift`、`AppDelegate.swift`、`UpdateController.swift`、`Info.plist`、`Entitlements.plist`、`build-mac-dmg.sh`、macOS workflows
+
+**Estimated scope:** Large
+
+## Task 25: 改造 Draft-first 发布流水线与测试更新源
+
+**Description:** 双平台构建产物统一进入一个 Draft Release，隔离测试通过后才公开稳定更新源。
+
+**Acceptance criteria:**
+- [ ] vpk 显式使用 stable 通道，生产不调用 `vpk upload --publish`。
+- [ ] 唯一汇总 Job 创建 Draft，所有资产 SHA-256 一致。
+- [ ] appcast、Windows manifest 和 sig 使用锁定版本的 Sparkle/NSec/OpenSSL 工具生成并验证。
+- [ ] 私钥仅来自 CI Secret，日志无密钥值。
+
+**Verification:**
+- [ ] YAML 语法检查。
+- [ ] update-test workflow 从测试公钥构建并完成升级。
+- [ ] production release workflow 默认停在审批门槛。
+
+**Dependencies:** Tasks 22–24
+
+**Files likely touched:** `.github/workflows/release.yml`、`.github/workflows/update-test.yml`、`scripts/release/*`
+
+**Estimated scope:** Large
+
+## Task 26: 执行双平台真实升级和全量回归
+
+**Description:** 使用隔离 v0.2.4/v0.2.5 构建完成真实升级、异常路径和既有阅读功能验收。
+
+**Acceptance criteria:**
+- [ ] macOS/Windows 均从 0.2.4 成功升级到 0.2.5 并显示正确版本。
+- [ ] 错误签名、篡改清单、损坏包、断网、取消和便携模式均安全失败。
+- [ ] 现有文件、目录、搜索、Mermaid、复制、刷新和窗口交互回归通过。
+- [ ] Release 附件与 SHA256SUMS 下载验证通过。
+
+**Verification:**
+- [ ] macOS diagnostic run、Windows unit/GUI run、update E2E run 记录。
+- [ ] 人工检查更新界面截图和错误文案。
+
+**Dependencies:** Tasks 21–25
+
+**Files likely touched:** `docs/acceptance.md`、workflows、tests and release scripts
+
+**Estimated scope:** Medium
+
+## Checkpoint: Remote Update Ready For Production Review
+
+- [ ] Tasks 21–26 全部完成且 CI 通过
+- [ ] 生产密钥和凭据已另行配置，仓库无秘密
+- [ ] M1/Windows 实机验收通过后方可公开稳定更新源

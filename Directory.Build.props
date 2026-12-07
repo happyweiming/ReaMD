@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <ReaMDVersionFile>$(MSBuildThisFileDirectory)config/version.json</ReaMDVersionFile>
+    <_ReaMDVersionContent Condition="Exists('$(ReaMDVersionFile)')">$([System.IO.File]::ReadAllText('$(ReaMDVersionFile)'))</_ReaMDVersionContent>
+    <ReaMDMarketingVersion>$([System.Text.RegularExpressions.Regex]::Match('$(ReaMDVersionContent)', '"marketingVersion": *"([0-9.]+)"').Groups[1].Value)</ReaMDMarketingVersion>
+    <Version Condition="'$(Version)' == '' And '$(ReaMDMarketingVersion)' != ''">$(ReaMDMarketingVersion)</Version>
+    <Version Condition="'$(Version)' == ''">0.0.0</Version>
+  </PropertyGroup>
+</Project>

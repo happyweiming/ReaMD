@@ -82,3 +82,26 @@
 - [x] 大文件和错误路径有明确反馈，原有核心流程通过
 - [x] 状态栏仅保留指定图标控制，字号可拖动调节
 - [x] 设计见 `docs/optimization-design.md`，新版 arm64 DMG 已校验
+
+## Phase 5: Remote Update v0.2.4
+
+- [ ] Task 21: 建立统一版本、buildNumber 与更新配置
+- [ ] Task 22: 用测试驱动实现 Windows 独立更新清单验签
+- [ ] Task 23: 接入 Velopack 并区分 Setup、便携和待重启状态
+- [ ] Task 24: 接入 Sparkle 2 并解决非 Xcode framework 嵌入
+- [ ] Task 25: 改造 Draft-first 发布流水线与测试更新源
+- [ ] Task 26: 执行双平台真实升级和全量回归
+
+### Checkpoint: Remote Update Foundation
+
+- [ ] Windows 单元测试证明有效签名/哈希通过，签名错误、字段篡改和哈希不一致全部失败
+- [ ] macOS CI 构建的 DMG 能加载 Sparkle.framework，现有应用功能无回归
+- [ ] Windows Setup 显示更新入口，便携 ZIP 不显示更新入口
+- [ ] 隔离测试源完成 v0.2.4 → v0.2.5，未修改生产更新源
+
+### Key Technical Decisions
+
+- Sparkle 固定到官方 2.10.1 stable，并使用 `Package.resolved` 锁定解析结果。
+- Velopack 固定到官方 1.2.161，vpk 与客户端保持同一版本。
+- Windows Ed25519 验证固定使用 NSec.Cryptography 26.4.0；签名由独立密钥完成，不依赖 Authenticode 作为更新包身份依据。
+- macOS 生产 `SUPublicEDKey` 通过构建注入；仓库不保存私钥。Windows 测试公钥可进入仓库，正式公钥和私钥分离管理。

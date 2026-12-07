@@ -3,14 +3,16 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG="${CONFIG:-release}"
-VERSION="${VERSION:-0.2.3}"
+source "$ROOT/scripts/release/read-version.sh"
+VERSION="${VERSION:-$MARKETING_VERSION}"
+BUILD_NUMBER="${BUILD_NUMBER:-$BUILD_NUMBER}"
 
 if [[ "$CONFIG" != "debug" && "$CONFIG" != "release" ]]; then
   echo "CONFIG 必须是 debug 或 release" >&2
   exit 1
 fi
 
-for tool in swift codesign hdiutil sips iconutil; do
+for tool in swift codesign hdiutil sips iconutil plutil; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "缺少工具：$tool。请在 macOS 上安装 Xcode 或 Command Line Tools。" >&2
     exit 1
@@ -35,6 +37,7 @@ rm -f "$DMG_PATH"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources" "$DMG_ROOT" "$ICONSET"
 cp "$BIN_DIR/MarkdownReader" "$CONTENTS/MacOS/MarkdownReader"
 cp "$ROOT/native/macos/Resources/Info.plist" "$CONTENTS/Info.plist"
+"$ROOT/scripts/release/configure-mac-info.sh" "$CONTENTS/Info.plist"
 cp -R "$ROOT/native/macos/Sources/MarkdownReader/Resources/Web/" "$CONTENTS/Resources/Web/"
 for size in 16 32 128 256 512; do
   retina_size=$((size * 2))

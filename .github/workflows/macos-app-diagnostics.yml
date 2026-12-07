@@ -10,16 +10,18 @@ jobs:
   diagnose-app:
     runs-on: macos-15
     env:
-      VERSION: 0.2.3
       MD_READER_SMOKE_TEST: 1
+      REAMD_SPARKLE_PUBLIC_ED_KEY: ${{ secrets.REAMD_SPARKLE_PUBLIC_ED_KEY }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
 
       - name: Build and launch app
         run: |
-          chmod +x scripts/*.sh scripts/*.command
+          chmod +x scripts/*.sh scripts/*.command scripts/release/*.sh
           scripts/build-mac-dmg.sh
+          DMG_PATH="$(ls -1 build/ReaMD-*-arm64.dmg | head -n 1)"
+          echo "DMG_PATH=$DMG_PATH" >> "$GITHUB_ENV"
           pkill -x MarkdownReader || true
           sleep 2
           test -z "$(pgrep -x MarkdownReader || true)"
@@ -241,7 +243,7 @@ jobs:
           osascript -e 'tell application "ReaMD" to quit' || true
           sleep 3
           mkdir -p build/dmg-mount
-          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/build/dmg-mount" build/ReaMD-0.2.3-arm64.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/build/dmg-mount" "$DMG_PATH"
           open -n -a "$PWD/build/dmg-mount/ReaMD.app" --stderr "$PWD/build/cold-output.log" "$PWD/build/test-docs/welcome.md"
           sleep 10
           grep -F 'Markdown Reader web application ready' build/cold-output.log
