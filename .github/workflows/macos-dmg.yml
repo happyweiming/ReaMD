@@ -13,7 +13,7 @@ jobs:
   build-dmg:
     runs-on: macos-latest
     env:
-      VERSION: 0.2.2
+      VERSION: 0.2.3
       MD_READER_SMOKE_TEST: 1
     steps:
       - name: Check out repository

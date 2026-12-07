@@ -10,7 +10,7 @@ jobs:
   diagnose-app:
     runs-on: macos-15
     env:
-      VERSION: 0.2.2
+      VERSION: 0.2.3
       MD_READER_SMOKE_TEST: 1
     steps:
       - name: Check out repository
@@ -241,7 +241,7 @@ jobs:
           osascript -e 'tell application "ReaMD" to quit' || true
           sleep 3
           mkdir -p build/dmg-mount
-          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/build/dmg-mount" build/ReaMD-0.2.2-arm64.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/build/dmg-mount" build/ReaMD-0.2.3-arm64.dmg
           open -n -a "$PWD/build/dmg-mount/ReaMD.app" --stderr "$PWD/build/cold-output.log" "$PWD/build/test-docs/welcome.md"
           sleep 10
           grep -F 'Markdown Reader web application ready' build/cold-output.log

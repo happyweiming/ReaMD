@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.3
+
+### Added
+
+- Reload the current native document from the statusbar, menu, or Cmd/Ctrl+R without resetting other tabs, scroll position, or search state.
+- Add native Copy and Select All menu commands and clearer theme-aware text selection colors.
+
+### Fixed
+
+- Enable native titlebar dragging while preserving double-click zoom.
+- Activate and focus the window when files or folders open through Finder or AppleScript.
+- Prevent the default context-menu WebView reload from discarding native tabs.
+- Preserve existing content when a manual file reload fails.
+- Render Mermaid flowchart labels as SVG text so Chinese labels remain complete on macOS.
+
+### Verification
+
+- Pass real macOS titlebar drag/zoom, foreground activation, clipboard, disk reload, WebContent recovery, resource release, size-limit, ready-timeout, and DMG cold-launch checks.
+- Pass Windows unit tests, x64 publishing, WebView2 document smoke tests, and packaging.
+- Inspect final macOS selection and Mermaid screenshots, including complete Chinese diagram labels.
+
 ## 0.2.2
 
 ### Visual refinement

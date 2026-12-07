@@ -216,7 +216,7 @@ Native 0.2 优化以提交 `bac0268624260a86fa676236b076629d390f73c1` 和诊断�
 ### DMG 安装包获取
 
 - GitHub：使用正式 Release，或在 Actions 中选择 **Build macOS DMG → Run workflow**。完成后下载 **ReaMD-macOS-arm64** 构建产物并解压。
-- M1 本地：执行 `./scripts/build-mac-dmg.sh`，得到 `build/ReaMD-0.2.2-arm64.dmg`。
+- M1 本地：执行 `./scripts/build-mac-dmg.sh`，得到 `build/ReaMD-0.2.3-arm64.dmg`。
 - 安装：打开 DMG，将 `MarkdownReader.app` 拖到 Applications。首次启动右键选择“打开”。
 
 DMG 使用 ad-hoc 签名且未公证，因此首次打开可能出现安全提示；这与正式 Developer ID 签名及公证分发不同。
@@ -233,6 +233,8 @@ DMG 使用 ad-hoc 签名且未公证，因此首次打开可能出现安全提�
 ---
 
 本轮视觉改版验证：macOS 完整回归通过（[47760306461](https://github.com/happyweiming/ReaMD/actions/runs/47760306461)）；Windows 单元测试与 GUI 冒烟通过（[47760311036](https://github.com/happyweiming/ReaMD/actions/runs/47760311036)）。浅色/深色空状态、17px 正文、812px 行宽、232px 侧栏、32px 控件及 320/768/1440px 布局均已检查。代码审校未发现新的功能或安全回归。
+
+本轮原生交互验证：macOS 全量回归通过（[47799102893](https://github.com/happyweiming/ReaMD/actions/runs/47799102893)），覆盖真实标题栏拖动/双击、Finder 打开后的前台激活、系统剪贴板复制、磁盘文件修改后的 Cmd+R 刷新、WebContent 恢复、资源释放、大小限制、ready 超时和 DMG 冷启动；Windows 回归通过（[47792729487](https://github.com/happyweiming/ReaMD/actions/runs/47792729487)）。已检查选区截图及 Mermaid 冷启动截图，中文节点标签完整；浅色、深色、米黄选区文字对比度分别为 4.91:1、8.10:1、5.88:1。
 
 ## Web 0.1 实施验证记录
 
