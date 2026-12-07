@@ -91,6 +91,13 @@ final class MainWindowController: NSWindowController {
         super.init(coder: coder)
     }
 
+    func presentWindow() {
+        showWindow(self)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(self)
+        window?.makeFirstResponder(webView)
+    }
+
     func openDocuments(urls: [URL], folderURL: URL? = nil) {
         NSLog("Markdown Reader opening documents: \(urls.count)")
         Task { @MainActor [weak self] in

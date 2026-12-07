@@ -18,8 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = MainWindowController()
         windowController = controller
         installMenus()
-        controller.showWindow(self)
-        NSApplication.shared.activate(ignoringOtherApps: true)
+        windowController.presentWindow()
         NSLog("Markdown Reader initial zoom state; isZoomed=\(controller.window?.isZoomed == true)")
     }
 
@@ -42,13 +41,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let urls = descriptors.compactMap(fileURL(from:))
         NSLog("Markdown Reader decoded \(urls.count) document URLs")
         Task { @MainActor [weak self] in
-            guard let self else { return }
+            guard let self, let windowController else { return }
+            windowController.presentWindow()
             for url in urls where isDirectory(url) {
-                windowController?.openFolder(url: url)
+                windowController.openFolder(url: url)
             }
             let documents = urls.filter { !self.isDirectory($0) }
             if !documents.isEmpty {
-                windowController?.openDocuments(urls: documents)
+                windowController.openDocuments(urls: documents)
             }
         }
     }
@@ -95,7 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        windowController?.showWindow(self)
+        windowController?.presentWindow()
         return true
     }
 
@@ -124,6 +124,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(editItem)
         let editMenu = NSMenu(title: "编辑")
         editItem.submenu = editMenu
+        editMenu.addItem(withTitle: "复制", action: Selector("copy:"), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "全选", action: Selector("selectAll:"), keyEquivalent: "a")
+        editMenu.addItem(.separator())
         editMenu.addItem(menuItem("查找", action: #selector(MainWindowController.find(_:)), key: "f", target: windowController))
         editMenu.addItem(menuItem("查找下一个", action: #selector(MainWindowController.findNext(_:)), key: "g", target: windowController))
         let previous = menuItem("查找上一个", action: #selector(MainWindowController.findPrevious(_:)), key: "g", target: windowController)

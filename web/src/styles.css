@@ -581,8 +581,8 @@ svg {
 }
 
 .markdown-body ::selection {
-  background: var(--accent-soft);
-  color: var(--text-primary);
+  background: var(--accent);
+  color: var(--selection-text);
 }
 
 .markdown-body strong {
