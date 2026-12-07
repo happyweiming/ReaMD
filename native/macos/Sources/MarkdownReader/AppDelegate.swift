@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = MainWindowController()
         windowController = controller
         installMenus()
-        windowController.presentWindow()
+        controller.presentWindow()
         NSLog("Markdown Reader initial zoom state; isZoomed=\(controller.window?.isZoomed == true)")
     }
 
@@ -125,8 +125,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(editItem)
         let editMenu = NSMenu(title: "编辑")
         editItem.submenu = editMenu
-        editMenu.addItem(withTitle: "复制", action: Selector("copy:"), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "全选", action: Selector("selectAll:"), keyEquivalent: "a")
+        editMenu.addItem(withTitle: "复制", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editMenu.addItem(.separator())
         editMenu.addItem(menuItem("查找", action: #selector(MainWindowController.find(_:)), key: "f", target: windowController))
         editMenu.addItem(menuItem("查找下一个", action: #selector(MainWindowController.findNext(_:)), key: "g", target: windowController))

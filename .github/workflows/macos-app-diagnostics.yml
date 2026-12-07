@@ -252,6 +252,7 @@ jobs:
       - name: Collect window and runtime diagnostics
         if: always()
         run: |
+          mkdir -p build
           {
             echo '== Process =='
             pgrep -fl MarkdownReader || true

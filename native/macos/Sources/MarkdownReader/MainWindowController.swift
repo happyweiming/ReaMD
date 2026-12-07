@@ -287,23 +287,25 @@ final class MainWindowController: NSWindowController {
         windowDragStartMouseLocation = NSEvent.mouseLocation
         windowDragStartOrigin = window.frame.origin
         let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self, weak window] timer in
-            guard let self else {
-                timer.invalidate()
-                return
+            MainActor.assumeIsolated {
+                guard let self else {
+                    timer.invalidate()
+                    return
+                }
+                guard let window else {
+                    self.stopWindowDrag()
+                    return
+                }
+                guard NSEvent.pressedMouseButtons & 1 != 0 else {
+                    self.stopWindowDrag()
+                    return
+                }
+                let location = NSEvent.mouseLocation
+                window.setFrameOrigin(NSPoint(
+                    x: self.windowDragStartOrigin.x + location.x - self.windowDragStartMouseLocation.x,
+                    y: self.windowDragStartOrigin.y + location.y - self.windowDragStartMouseLocation.y
+                ))
             }
-            guard let window else {
-                self.stopWindowDrag()
-                return
-            }
-            guard NSEvent.pressedMouseButtons & 1 != 0 else {
-                self.stopWindowDrag()
-                return
-            }
-            let location = NSEvent.mouseLocation
-            window.setFrameOrigin(NSPoint(
-                x: self.windowDragStartOrigin.x + location.x - self.windowDragStartMouseLocation.x,
-                y: self.windowDragStartOrigin.y + location.y - self.windowDragStartMouseLocation.y
-            ))
         }
         windowDragTimer = timer
         RunLoop.main.add(timer, forMode: .common)
