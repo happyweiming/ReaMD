@@ -267,6 +267,10 @@ final class MainWindowController: NSWindowController {
     private func startWindowDrag() {
         guard let window else { return }
         NSLog("Markdown Reader start window drag")
+        if let currentEvent = NSApplication.shared.currentEvent, currentEvent.type == .leftMouseDown {
+            window.performDrag(with: currentEvent)
+            return
+        }
         let location = window.convertPoint(fromScreen: NSEvent.mouseLocation)
         guard let event = NSEvent.mouseEvent(
             with: .leftMouseDown,
