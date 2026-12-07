@@ -51,7 +51,7 @@ public static partial class UpdateManifestVerifier
         var manifest = manifestBytes.ToArray();
         using var envelope = JsonDocument.Parse(manifest);
         if (!envelope.RootElement.TryGetProperty("keyId", out var keyIdElement) ||
-            keyIdElement.ValueKind != JsonTokenType.String)
+            keyIdElement.ValueKind != JsonValueKind.String)
         {
             throw new UpdateManifestVerificationException("更新清单缺少有效的 keyId。");
         }
