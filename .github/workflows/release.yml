@@ -57,7 +57,7 @@ jobs:
       - name: Publish Windows app
         shell: pwsh
         run: |
-          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=$env:REAMD_VERSION
+          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeSourceRevisionInInformationalVersion=false -p:Version=$env:REAMD_VERSION
       - name: Smoke test Windows app
         shell: pwsh
         run: |

@@ -31,7 +31,7 @@ jobs:
       - name: Publish app
         shell: pwsh
         run: |
-          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=$env:OLD_VERSION
+          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeSourceRevisionInInformationalVersion=false -p:Version=$env:OLD_VERSION
 
       - name: Pack old and new Velopack releases
         shell: pwsh
