@@ -35,12 +35,6 @@ internal static class UpdateSelfTest
             return 5;
         }
 
-        if (args.Contains("--apply"))
-        {
-            manager.ApplyUpdatesAndExit(check.Update.TargetFullRelease);
-            Console.WriteLine($"ReaMD update verified and scheduled: {check.Update.TargetFullRelease.Version}");
-            return 0;
-        }
 
         Console.WriteLine($"ReaMD update verification OK: {check.Update.TargetFullRelease.Version}");
         return 0;
