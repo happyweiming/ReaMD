@@ -89,7 +89,7 @@ jobs:
           if (Test-Path build/update-check-error.log) { Get-Content build/update-check-error.log }
           if ($process.ExitCode -ne 0) { throw "Update verification failed with exit code $($process.ExitCode)" }
           $updater = "$env:LOCALAPPDATA\com.liweiming.readmd\Update.exe"
-          $updaterProcess = Start-Process -FilePath $updater -ArgumentList "apply","--verbose","--silent" -Wait -PassThru -RedirectStandardOutput build/update-apply.log -RedirectStandardError build/update-apply-error.log
+          $updaterProcess = Start-Process -FilePath $updater -ArgumentList "apply","--verbose","--silent","--norestart" -Wait -PassThru -RedirectStandardOutput build/update-apply.log -RedirectStandardError build/update-apply-error.log
           Get-Content build/update-apply.log
           if (Test-Path build/update-apply-error.log) { Get-Content build/update-apply-error.log }
           if ($updaterProcess.ExitCode -ne 0) { throw "Update.exe apply failed with exit code $($updaterProcess.ExitCode)" }
