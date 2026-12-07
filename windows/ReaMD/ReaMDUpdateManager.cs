@@ -84,7 +84,7 @@ public sealed class ReaMDUpdateManager(string repositoryUrl) : UpdateManager(new
 
     public async Task<UpdateCheckResult> DownloadAndVerifyAsync(
         UpdateInfo update,
-        IProgress<int> progress,
+        Action<int>? progress,
         CancellationToken cancellationToken = default)
     {
         var asset = update.TargetFullRelease;

@@ -65,7 +65,7 @@ public sealed class UpdateDialog : Form
         {
             var progress = new Progress<int>(value => progressBar.Value = Math.Clamp(value, 0, 100));
             SetStatus("正在下载更新…");
-            var result = await updateManager.DownloadAndVerifyAsync(update, progress);
+            var result = await updateManager.DownloadAndVerifyAsync(update, value => progress.Report(value));
             Apply(result);
         });
     }
