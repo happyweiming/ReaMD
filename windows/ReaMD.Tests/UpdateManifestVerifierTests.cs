@@ -45,7 +45,7 @@ public class UpdateManifestVerifierTests
     public void Verify_RejectsUntrustedKeyId()
     {
         var (publicKey, privateKey) = CreateKeys();
-        var (_, otherPublicKey) = CreateKeys();
+        var (otherPublicKey, _) = CreateKeys();
         var manifest = CreateManifest(ExpectedVersion, ExpectedFile, Convert.ToHexStringLower(PackageHash));
 
         var error = Assert.Throws<UpdateManifestVerificationException>(() => UpdateManifestVerifier.Verify(
