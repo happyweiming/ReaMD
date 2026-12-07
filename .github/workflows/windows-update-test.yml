@@ -1,0 +1,106 @@
+name: Test Windows update flow
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-update-e2e:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install WebView2 Runtime
+        run: choco install webview2-runtime --yes --no-progress
+
+      - name: Publish app
+        shell: pwsh
+        run: |
+          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+
+      - name: Pack old and new Velopack releases
+        shell: pwsh
+        run: |
+          dotnet tool install --global vpk --version 1.2.161
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          vpk pack --channel stable --runtime win-x64 --packId com.liweiming.readmd --packTitle ReaMD --packVersion 0.2.4 --packDir build/windows-x64 --mainExe ReaMD.exe --icon assets/readmd.ico --outputDir build/packages-old
+          vpk pack --channel stable --runtime win-x64 --packId com.liweiming.readmd --packTitle ReaMD --packVersion 0.2.5 --packDir build/windows-x64 --mainExe ReaMD.exe --icon assets/readmd.ico --outputDir build/packages-new
+
+      - name: Generate signed update manifest
+        shell: bash
+        env:
+          WINDOWS_UPDATE_SIGNING_PRIVATE_KEY: ${{ secrets.WINDOWS_UPDATE_SIGNING_PRIVATE_KEY }}
+        run: |
+          chmod +x scripts/release/*.sh
+          mkdir -p build/update-source
+          cp build/packages-new/* build/update-source/
+          key_file="$(mktemp)"
+          printf '%s\n' "$WINDOWS_UPDATE_SIGNING_PRIVATE_KEY" > "$key_file"
+          chmod 600 "$key_file"
+          WINDOWS_UPDATE_SIGNING_PRIVATE_KEY_FILE="$key_file" ./scripts/release/generate-windows-manifest.sh 0.2.5 v0.2.5 "$(find build/update-source -name '*-full.nupkg' -print -quit)" build/update-source
+          rm -f "$key_file"
+
+      - name: Install old version
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem build/packages-old/*Setup.exe | Select-Object -First 1
+          $process = Start-Process -FilePath $installer.FullName -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Old installer failed with exit code $($process.ExitCode)" }
+          Stop-Process -Name ReaMD -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 3
+
+      - name: Serve update source
+        shell: pwsh
+        run: |
+          $server = Start-Process -FilePath "python" -ArgumentList "-m","http.server","8765","--directory","build/update-source" -PassThru -WindowStyle Hidden
+          $server.Id | Set-Content build/http-server.pid
+          Start-Sleep -Seconds 3
+
+      - name: Verify installed old version
+        shell: pwsh
+        run: |
+          $exe = "$env:LOCALAPPDATA\com.liweiming.readmd\current\ReaMD.exe"
+          if (-not (Test-Path $exe)) { throw "Old installed executable not found: $exe" }
+          $version = (Get-Item $exe).VersionInfo.ProductVersion
+          if ($version -ne "0.2.4") { throw "Expected installed version 0.2.4, got $version" }
+
+      - name: Run update check, download, verify and apply
+        shell: pwsh
+        run: |
+          $exe = "$env:LOCALAPPDATA\com.liweiming.readmd\current\ReaMD.exe"
+          $process = Start-Process -FilePath $exe -ArgumentList "--update-check-only","--apply","--update-source","http://127.0.0.1:8765" -Wait -PassThru -RedirectStandardOutput build/update-check.log -RedirectStandardError build/update-check-error.log
+          Get-Content build/update-check.log
+          if (Test-Path build/update-check-error.log) { Get-Content build/update-check-error.log }
+          if ($process.ExitCode -ne 0) { throw "Update self-test failed with exit code $($process.ExitCode)" }
+
+      - name: Verify updated version
+        shell: pwsh
+        run: |
+          Start-Sleep -Seconds 10
+          $exe = "$env:LOCALAPPDATA\com.liweiming.readmd\current\ReaMD.exe"
+          $version = (Get-Item $exe).VersionInfo.ProductVersion
+          if ($version -ne "0.2.5") { throw "Expected updated version 0.2.5, got $version" }
+
+      - name: Stop update server
+        shell: pwsh
+        run: |
+          if (Test-Path build/http-server.pid) {
+            Stop-Process -Id (Get-Content build/http-server.pid) -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload update logs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ReaMD-windows-update-e2e
+          path: |
+            build/update-check.log
+            build/update-check-error.log
+          if-no-files-found: warn

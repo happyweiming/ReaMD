@@ -6,6 +6,11 @@ internal static class Program
     private static void Main(string[] args)
     {
         Velopack.VelopackApp.Build().Run();
+        if (args.Contains("--update-check-only"))
+        {
+            Environment.ExitCode = UpdateSelfTest.RunAsync(args).GetAwaiter().GetResult();
+            return;
+        }
         Environment.ExitCode = 0;
         ErrorLogger.Info("ReaMD starting");
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>

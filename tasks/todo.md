@@ -363,13 +363,13 @@
 
 **Acceptance criteria:**
 - [x] `config/version.json` 包含 marketingVersion 0.2.4 与 buildNumber 2。
-- [ ] macOS Info.plist 的 CFBundleShortVersionString/CFBundleVersion 由版本文件生成。
+- [x] macOS Info.plist 的 CFBundleShortVersionString/CFBundleVersion 由版本文件生成。
 - [x] Windows 版本和 Release 包名由同一版本文件派生。
 - [x] 仓库不包含任何更新私钥。
 
 **Verification:**
 - [x] shell/Python 语法与 JSON 校验通过。
-- [ ] macOS CI 构建产物显示 0.2.4/2。
+- [x] macOS CI 构建产物显示 0.2.4/2。
 - [x] Windows CI 构建产物版本为 0.2.4。
 
 **Dependencies:** `docs/auto-update-design.md`

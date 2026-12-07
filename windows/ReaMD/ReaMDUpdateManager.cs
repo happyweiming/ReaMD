@@ -17,11 +17,11 @@ public enum UpdateStatus
 
 public sealed record UpdateCheckResult(UpdateStatus Status, UpdateInfo? Update = null, string? Message = null);
 
-public sealed class ReaMDUpdateManager(string repositoryUrl) : UpdateManager(new GithubSource(repositoryUrl, accessToken: null, prerelease: false))
+public sealed class ReaMDUpdateManager(IUpdateSource source, string updateAssetBaseUrl) : UpdateManager(source)
 {
     private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(45) };
 
-    public string RepositoryUrl { get; } = repositoryUrl;
+    public string UpdateAssetBaseUrl { get; } = updateAssetBaseUrl.TrimEnd('/');
 
     public bool CanUpdate => IsInstalled && !IsPortable;
 
@@ -42,7 +42,7 @@ public sealed class ReaMDUpdateManager(string repositoryUrl) : UpdateManager(new
             var asset = update.TargetFullRelease;
             if (string.IsNullOrEmpty(asset.SHA256))
                 throw new UpdateManifestVerificationException("更新包缺少 SHA-256 校验值。");
-            var manifestAddress = $"{RepositoryUrl.TrimEnd('/')}/releases/latest/download/windows-update-manifest.json";
+            var manifestAddress = $"{UpdateAssetBaseUrl}/windows-update-manifest.json";
             var manifest = await ReadLimitedAsync($"{manifestAddress}", 64 * 1024, cancellationToken);
             var signature = await ReadLimitedAsync($"{manifestAddress}.sig", 128, cancellationToken);
 
@@ -95,7 +95,7 @@ public sealed class ReaMDUpdateManager(string repositoryUrl) : UpdateManager(new
             await using var package = File.OpenRead(packagePath);
             var packageHash = await SHA256.HashDataAsync(package, cancellationToken);
 
-            var manifestAddress = $"{RepositoryUrl.TrimEnd('/')}/releases/latest/download/windows-update-manifest.json";
+            var manifestAddress = $"{UpdateAssetBaseUrl}/windows-update-manifest.json";
             var manifest = await ReadLimitedAsync(manifestAddress, 64 * 1024, cancellationToken);
             var signature = await ReadLimitedAsync($"{manifestAddress}.sig", 128, cancellationToken);
 

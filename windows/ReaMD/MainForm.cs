@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
+using Velopack.Sources;
 
 namespace ReaMD;
 
@@ -18,7 +19,9 @@ public sealed class MainForm : Form
     [DllImport("user32.dll")]
     private static extern IntPtr SendMessage(IntPtr hWnd, int message, IntPtr wParam, IntPtr lParam);
 
-    private readonly ReaMDUpdateManager updateManager = new("https://github.com/happyweiming/ReaMD");
+    private readonly ReaMDUpdateManager updateManager = new(
+        new GithubSource("https://github.com/happyweiming/ReaMD", accessToken: null, prerelease: false),
+        "https://github.com/happyweiming/ReaMD/releases/latest/download");
     private readonly ToolStripMenuItem updateMenuItem = new("检查更新(&U)…");
     private readonly WebView2 webView = new() { Dock = DockStyle.Fill };
     private readonly ResourceRoots roots = new();

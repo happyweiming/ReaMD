@@ -85,7 +85,7 @@
 
 ## Phase 5: Remote Update v0.2.4
 
-- [ ] Task 21: 建立统一版本、buildNumber 与更新配置
+- [x] Task 21: 建立统一版本、buildNumber 与更新配置
 - [x] Task 22: 用测试驱动实现 Windows 独立更新清单验签
 - [x] Task 23: 接入 Velopack 并区分 Setup、便携和待重启状态
 - [ ] Task 24: 接入 Sparkle 2 并解决非 Xcode framework 嵌入
