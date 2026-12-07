@@ -241,11 +241,11 @@ Velopack 的通道清单和包哈希用于发现与完整性检查，但不作�
 - `windows-update-manifest.json`：描述允许安装的目标版本。
 - `windows-update-manifest.json.sig`：对清单**原始字节**的 Ed25519 detached 签名（分离签名）。
 
-清单采用 UTF-8 JSON，`schemaVersion=1`，字段如下：
+清单采用 UTF-8 JSON，`schemaVersion` 固定为 `readmd.windows-update/1`，字段如下：
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": "readmd.windows-update/1",
   "channel": "stable",
   "releaseTag": "v0.2.5",
   "version": "0.2.5",
@@ -260,7 +260,7 @@ Velopack 的通道清单和包哈希用于发现与完整性检查，但不作�
 应用内只嵌入公钥和允许的 `keyId`，私钥保存在独立 CI Secret `WINDOWS_UPDATE_SIGNING_PRIVATE_KEY`。执行顺序：
 
 1. 从预期 HTTPS Release 地址读取清单和签名，限制文件大小并拒绝非预期格式。
-2. 使用内置公钥验证 detached 签名，再校验 schema、通道和 keyId。
+2. 使用内置公钥验证 detached 签名，再校验 schema `readmd.windows-update/1`、通道和 keyId。
 3. 将清单版本、releaseTag 和包名与 Velopack 返回的目标资产逐项比较。
 4. 下载完成后、调用安装前，计算本地完整包 SHA-256，与清单比较。
 5. 任一检查失败均不得调用 `ApplyUpdatesAndRestart`，当前安装保持可用。
