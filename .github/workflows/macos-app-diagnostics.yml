@@ -79,6 +79,39 @@ jobs:
             exit 1
           fi
 
+      - name: Verify titlebar window drag
+        run: |
+          cat > build/drag-window.swift <<'EOF'
+          import ApplicationServices
+          import Foundation
+
+          let arguments = CommandLine.arguments
+          guard arguments.count == 3, let x = Double(arguments[1]), let y = Double(arguments[2]) else {
+              fatalError("Expected x and y")
+          }
+          let start = CGPoint(x: x, y: y)
+          let end = CGPoint(x: x + 140, y: y + 60)
+          func post(_ type: CGEventType, at point: CGPoint) {
+              let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)
+              event?.post(tap: .cghidEventTap)
+          }
+          post(.leftMouseDown, at: start)
+          usleep(120_000)
+          post(.leftMouseDragged, at: end)
+          usleep(120_000)
+          post(.leftMouseUp, at: end)
+          EOF
+          swiftc -o build/drag-window build/drag-window.swift
+          read BEFORE_X BEFORE_Y <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get position of window 1' | tr -d '{},')"
+          read WIDTH HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
+          build/drag-window "$((BEFORE_X + WIDTH / 2))" "$((BEFORE_Y + 18))"
+          sleep 2
+          read AFTER_X AFTER_Y <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get position of window 1' | tr -d '{},')"
+          if [[ "$BEFORE_X,$BEFORE_Y" == "$AFTER_X,$AFTER_Y" ]]; then
+            echo '拖动标题栏后窗口位置没有变化' >&2
+            exit 1
+          fi
+
       - name: Open a document with a relative image
         run: |
           mkdir -p build/test-docs

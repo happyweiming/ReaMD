@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
@@ -8,6 +9,15 @@ namespace ReaMD;
 
 public sealed class MainForm : Form
 {
+    private const int WmNcLButtonDown = 0x00A1;
+    private const int HtCaption = 2;
+
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int message, IntPtr wParam, IntPtr lParam);
+
     private readonly WebView2 webView = new() { Dock = DockStyle.Fill };
     private readonly ResourceRoots roots = new();
     private readonly Dictionary<string, NativeDocument> openedDocuments = new();
@@ -180,8 +190,15 @@ public sealed class MainForm : Form
         }
     }
 
+    private void StartWindowDrag()
+    {
+        ReleaseCapture();
+        SendMessage(Handle, WmNcLButtonDown, (IntPtr)HtCaption, IntPtr.Zero);
+    }
+
     private void ShowRetry(string message)
     {
+        var response = MessageBox.Show(
         var response = MessageBox.Show(
             message,
             "ReaMD 加载失败",
@@ -218,6 +235,9 @@ public sealed class MainForm : Form
                     break;
                 case "toggleZoom":
                     WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+                    break;
+                case "startWindowDrag":
+                    StartWindowDrag();
                     break;
                 case "openFiles":
                     OpenFiles();

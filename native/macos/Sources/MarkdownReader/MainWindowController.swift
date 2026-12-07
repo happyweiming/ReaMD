@@ -58,6 +58,7 @@ final class MainWindowController: NSWindowController {
         configuration.userContentController.add(messageHandler, name: "documentClosed")
         configuration.userContentController.add(messageHandler, name: "preferencesChanged")
         configuration.userContentController.add(messageHandler, name: "toggleZoom")
+        configuration.userContentController.add(messageHandler, name: "startWindowDrag")
         configuration.userContentController.add(messageHandler, name: "openExternalURL")
 
         let view = WKWebView(frame: .zero, configuration: configuration)
@@ -242,6 +243,8 @@ final class MainWindowController: NSWindowController {
         case "toggleZoom":
             window?.zoom(nil)
             NSLog("Markdown Reader toggle zoom; isZoomed=\(window?.isZoomed == true)")
+        case "startWindowDrag":
+            startWindowDrag()
         case "openExternalURL":
             guard let body = message.body as? [String: Any],
                   let href = body["href"] as? String,
@@ -259,6 +262,23 @@ final class MainWindowController: NSWindowController {
         default:
             break
         }
+    }
+
+    private func startWindowDrag() {
+        guard let window else { return }
+        let location = window.convertPoint(fromScreen: NSEvent.mouseLocation)
+        guard let event = NSEvent.mouseEvent(
+            with: .leftMouseDown,
+            location: location,
+            modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber,
+            context: nil,
+            eventNumber: 0,
+            clickCount: 1,
+            pressure: 1
+        ) else { return }
+        window.performDrag(with: event)
     }
 
     @objc func openFiles(_ sender: Any?) {

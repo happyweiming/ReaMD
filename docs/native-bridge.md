@@ -68,6 +68,12 @@
 
 双击标题栏空白区域时调用原生 `NSWindow.zoom`，双击页签或按钮不会触发。
 
+### `startWindowDrag`
+
+`postNativeMessage("startWindowDrag", {})`
+
+标题栏空白区域按下并移动超过 4px 时发送。macOS 调用 `NSWindow.performDrag`，Windows 使用原生标题栏拖动消息；双击和标签/按钮操作不会触发拖拽。
+
 ### `openFiles`
 
 `window.webkit.messageHandlers.openFiles.postMessage({})`
