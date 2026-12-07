@@ -179,7 +179,6 @@ public sealed class UpdateDialog : Form
         if (disposing)
         {
             cancellation.Cancel();
-            cancellation.Dispose();
         }
 
         base.Dispose(disposing);

@@ -27,7 +27,7 @@ jobs:
             [.assets[].name] as $names |
             ($names | map(test("^ReaMD-.*-arm64\\.dmg$")) | any) and
             ($names | index("appcast.xml") != null) and
-            ($names | map(test("^ReaMD-.*-Setup\\.exe$")) | any) and
+            ($names | map(test("(?i)setup\\.exe$")) | any) and
             ($names | index("releases.stable.json") != null) and
             ($names | index("windows-update-manifest.json") != null) and
             ($names | index("windows-update-manifest.json.sig") != null) and

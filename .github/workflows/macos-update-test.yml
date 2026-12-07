@@ -55,21 +55,36 @@ jobs:
               end tell
             end tell
           '
-          osascript -e '
-            with timeout of 90 seconds
-              repeat
-                try
-                  tell application "System Events"
-                    set updateButton to first button of window 1 of process "Updater" whose name is "Install Update"
-                    click updateButton
-                  end tell
-                  exit repeat
-                on error
-                  delay 1
-                end try
-              end repeat
-            end timeout
-          '
+          clicked=false
+          for attempt in {1..120}; do
+            if osascript -l JavaScript <<'JAVASCRIPT'
+              const system = Application('System Events');
+              const processes = system.applicationProcesses.whose({visible: true})();
+              for (const process of processes) {
+                try {
+                  for (const window of process.windows()) {
+                    for (const button of window.buttons()) {
+                      const name = String(button.name() || '');
+                      if (/^(install|update|安装|更新)/i.test(name)) {
+                        button.click();
+                        return true;
+                      }
+                    }
+                  }
+                } catch (error) {}
+              }
+              return false;
+            JAVASCRIPT
+            then
+              clicked=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$clicked" != "true" ]]; then
+            echo 'Sparkle update button was not found' >&2
+            exit 1
+          fi
           for i in {1..90}; do
             version="$(plutil -extract CFBundleShortVersionString raw "$HOME/Applications/ReaMD.app/Contents/Info.plist" 2>/dev/null || true)"
             if [[ "$version" == "0.2.5" ]]; then
