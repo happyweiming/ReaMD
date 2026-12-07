@@ -61,7 +61,7 @@ for target in \
   "$SPARKLE_FRAMEWORK/Versions/B/Updater.app" \
   "$SPARKLE_FRAMEWORK"; do
   if [[ -e "$target" ]]; then
-    codesign --force --sign "$SIGN_IDENTITY" "${RUNTIME_FLAG[@]}" "$target"
+    codesign --force --sign "$SIGN_IDENTITY" ${RUNTIME_FLAG[@]+"${RUNTIME_FLAG[@]}"} "$target"
   fi
 done
 for size in 16 32 128 256 512; do
