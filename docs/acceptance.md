@@ -132,6 +132,16 @@
 
 预期：功能性文本对比度目标至少 4.5:1；阅读层级清晰且无横向页面溢出；偏好可持久化；放大视图始终使用 SVG，键盘可操作；图表关闭后无重复 ID、无后台缩放实例；长文在中英文及三种阅读主题下均可读。
 
+### W-16 Calm Precision 视觉系统
+
+1. 检查空状态 Logo、标题、唯一“打开 Markdown 文件”按钮和快捷键提示，点击按钮能打开文件选择器。
+2. 检查默认 17px 正文、812px 舒适行宽、232px 侧栏和 32px 状态栏控件。
+3. 切换浅色、深色和米黄主题，检查正文、目录、代码块和 Mermaid 背景层级。
+4. 在 320、768、1024、1440px 宽度下检查页面无横向溢出，窄屏标签可横向滚动。
+5. 拖动字号浮层，检查正文即时更新、Mermaid 延迟重渲染、Escape 和外部点击关闭。
+
+预期：视觉层级清晰、控件轻盈但点击区充足；没有渐变、装饰卡片或过度动画；字体和主题在 Windows 与 macOS 上保持一致。
+
 ## Native 0.1：M1 实机验收（后续）
 
 ### N-01 原生文件流程
@@ -204,7 +214,7 @@ Native 0.2 优化以提交 `bac0268624260a86fa676236b076629d390f73c1` 和诊断�
 ### DMG 安装包获取
 
 - GitHub：使用正式 Release，或在 Actions 中选择 **Build macOS DMG → Run workflow**。完成后下载 **ReaMD-macOS-arm64** 构建产物并解压。
-- M1 本地：执行 `./scripts/build-mac-dmg.sh`，得到 `build/ReaMD-0.2.1-arm64.dmg`。
+- M1 本地：执行 `./scripts/build-mac-dmg.sh`，得到 `build/ReaMD-0.2.2-arm64.dmg`。
 - 安装：打开 DMG，将 `MarkdownReader.app` 拖到 Applications。首次启动右键选择“打开”。
 
 DMG 使用 ad-hoc 签名且未公证，因此首次打开可能出现安全提示；这与正式 Developer ID 签名及公证分发不同。

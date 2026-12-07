@@ -10,6 +10,8 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
     <title>ReaMD · 只读 Markdown</title>
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/statusbar.css" />
     <link rel="stylesheet" href="./src/styles.css" />
     <script defer src="./vendor/markdown-it/markdown-it.min.js"></script>
     <script defer src="./vendor/markdown-it-mark/markdown-it-mark.min.js"></script>
@@ -63,9 +65,8 @@
                 <img class="empty-logo" src="./assets/logo.svg" alt="" />
                 <h1>安静地阅读 Markdown</h1>
                 <p>打开一个本地 Markdown 文档，开始阅读。</p>
-                <div class="empty-details">
-                  <span>目录导航</span><span>关键词搜索</span><span>Mermaid</span><span>多标签</span>
-                </div>
+                <button id="empty-open-button" class="primary-action" type="button">打开 Markdown 文件</button>
+                <p class="empty-shortcut">支持多文件、拖放和 Mermaid · ⌘/Ctrl + O</p>
               </section>
             </article>
           </main>
@@ -88,9 +89,9 @@
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 15 8.5 5h3L16 15M6 11h8"/></svg>
             </button>
             <div id="font-size-popover" class="font-size-popover" hidden>
-              <label for="font-size-slider">正文字号 <output id="font-size-value" for="font-size-slider">16 px</output></label>
+              <label for="font-size-slider">正文字号 <output id="font-size-value" for="font-size-slider">17 px</output></label>
               <div class="font-size-slider-row">
-                <input id="font-size-slider" type="range" min="15" max="24" step="1" value="16" aria-label="正文字号" />
+                <input id="font-size-slider" type="range" min="15" max="24" step="1" value="17" aria-label="正文字号" />
                 <button id="font-size-reset" class="status-action" type="button" title="恢复默认正文字号（⌘/Ctrl+0）">复位</button>
               </div>
             </div>

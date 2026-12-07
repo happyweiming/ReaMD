@@ -12,6 +12,7 @@ ReaMD is a lightweight, read-only Markdown reader for **macOS (Apple Silicon)** 
 - Text color and highlight rendering
 - Relative images restricted to authorized document folders
 - Light, dark, and sepia themes, adjustable reading width and font size
+- Calm Precision visual system with 17px reading, quiet spacing and restrained motion
 - Local preferences; no document upload or telemetry
 
 ## Download

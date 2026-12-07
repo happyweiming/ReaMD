@@ -14,6 +14,7 @@ const elements = {
   app: document.querySelector("#app"),
   article: document.querySelector("#document-content"),
   dropOverlay: document.querySelector("#drop-overlay"),
+  emptyOpenButton: document.querySelector("#empty-open-button"),
   fileInput: document.querySelector("#file-input"),
   findBar: document.querySelector("#find-bar"),
   fontSizeButton: document.querySelector("#font-size-button"),
@@ -57,7 +58,7 @@ function persistReadingPreferences() {
 }
 
 function applyReadingPreferences(options = {}) {
-  const maxWidth = readingWidth === "compact" ? 792 : 872;
+  const maxWidth = readingWidth === "compact" ? 760 : 812;
   document.documentElement.style.setProperty("--reading-font-size", `${readingFontSize}px`);
   document.documentElement.style.setProperty("--code-font-size", `${Math.max(readingFontSize - 2, 13)}px`);
   document.documentElement.style.setProperty("--reading-max-width", `${maxWidth}px`);
@@ -205,14 +206,16 @@ function showEmptyState() {
   heading.textContent = "安静地阅读 Markdown";
   const description = document.createElement("p");
   description.textContent = "打开一个本地 Markdown 文档，开始阅读。";
-  const details = document.createElement("div");
-  details.className = "empty-details";
-  for (const text of ["目录导航", "关键词搜索", "Mermaid", "多标签"]) {
-    const item = document.createElement("span");
-    item.textContent = text;
-    details.append(item);
-  }
-  section.append(mark, heading, description, details);
+  const openButton = document.createElement("button");
+  openButton.className = "primary-action";
+  openButton.id = "empty-open-button";
+  openButton.type = "button";
+  openButton.textContent = "打开 Markdown 文件";
+  openButton.addEventListener("click", openFilePicker);
+  const shortcut = document.createElement("p");
+  shortcut.className = "empty-shortcut";
+  shortcut.textContent = "支持多文件、拖放和 Mermaid · ⌘/Ctrl + O";
+  section.append(mark, heading, description, openButton, shortcut);
   elements.article.append(section);
 }
 
@@ -516,7 +519,7 @@ elements.fontSizeSlider.addEventListener("input", () => {
   applyReadingPreferences({ deferDiagrams: true });
 });
 elements.fontSizeReset.addEventListener("click", () => {
-  readingFontSize = 16;
+  readingFontSize = 17;
   applyReadingPreferences();
   elements.fontSizeSlider.focus();
 });
@@ -595,7 +598,7 @@ window.addEventListener("keydown", (event) => {
     changeReadingFontSize(-1);
   } else if ((event.metaKey || event.ctrlKey) && event.key === "0") {
     event.preventDefault();
-    readingFontSize = 16;
+    readingFontSize = 17;
     applyReadingPreferences();
   } else if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === "f" && store.activeTab) {
     event.preventDefault();
@@ -638,13 +641,16 @@ elements.article.addEventListener("click", (event) => {
   }
 });
 
-elements.newTabButton.addEventListener("click", () => {
+function openFilePicker() {
   if (window.mdReaderNative) {
     postNativeMessage("openFiles", {});
   } else {
     elements.fileInput.click();
   }
-});
+}
+
+elements.newTabButton.addEventListener("click", openFilePicker);
+elements.emptyOpenButton.addEventListener("click", openFilePicker);
 elements.titlebar.addEventListener("dblclick", (event) => {
   if (event.target.closest("button, .document-tab")) {
     return;
@@ -709,7 +715,7 @@ window.mdReaderMoveSearch = moveSearch;
 window.mdReaderToggleSidebar = () => elements.sidebarToggle.click();
 window.mdReaderChangeFontSize = changeReadingFontSize;
 window.mdReaderResetFontSize = () => {
-  readingFontSize = 16;
+  readingFontSize = 17;
   applyReadingPreferences();
 };
 window.mdReaderCloseTab = () => {

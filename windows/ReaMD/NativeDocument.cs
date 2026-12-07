@@ -21,7 +21,7 @@ public sealed record NativeDocument(
 public sealed record ReaderPreferences
 {
     public string Theme { get; init; } = "system";
-    public int FontSize { get; init; } = 16;
+    public int FontSize { get; init; } = 17;
     public string LineWidth { get; init; } = "comfortable";
 
     public static ReaderPreferences Load(string path)
@@ -34,7 +34,7 @@ public sealed record ReaderPreferences
             return new ReaderPreferences
             {
                 Theme = new[] { "system", "light", "dark", "sepia" }.Contains(preferences.Theme) ? preferences.Theme : "system",
-                FontSize = preferences.FontSize is >= 15 and <= 24 ? preferences.FontSize : 16,
+                FontSize = preferences.FontSize is >= 15 and <= 24 ? preferences.FontSize : 17,
                 LineWidth = preferences.LineWidth is "compact" ? "compact" : "comfortable",
             };
         }

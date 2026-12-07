@@ -48,7 +48,7 @@ function showDiagramError(pre, title, detail = "") {
 function mermaidConfig() {
   const mode = document.documentElement.dataset.theme;
   const dark = mode === "dark";
-  const readingFontSize = Number.parseFloat(document.documentElement.style.getPropertyValue("--reading-font-size")) || 16;
+  const readingFontSize = Number.parseFloat(document.documentElement.style.getPropertyValue("--reading-font-size")) || 17;
   const palette = mode === "sepia" ? {
     background: "#faf5ea",
     primaryColor: "#f3e9d2",
@@ -69,24 +69,24 @@ function mermaidConfig() {
     edgeLabelBackground: "#f1e8d7",
     titleColor: "#403a30",
   } : {
-    background: dark ? "#1d201e" : "#ffffff",
-    primaryColor: dark ? "#2c3d52" : "#eaf3ff",
-    primaryTextColor: dark ? "#e6e9e5" : "#243447",
-    primaryBorderColor: dark ? "#7395c3" : "#8aa9d8",
-    secondaryColor: dark ? "#293139" : "#f4f7fb",
-    secondaryTextColor: dark ? "#e6e9e5" : "#344454",
-    tertiaryColor: dark ? "#252b30" : "#f7fafc",
-    tertiaryTextColor: dark ? "#e6e9e5" : "#344454",
-    mainBkg: dark ? "#2c3d52" : "#eaf3ff",
-    textColor: dark ? "#e6e9e5" : "#243447",
-    nodeTextColor: dark ? "#e6e9e5" : "#243447",
-    nodeBorder: dark ? "#7395c3" : "#8aa9d8",
-    lineColor: dark ? "#96a3ad" : "#7c8b9c",
-    defaultLinkColor: dark ? "#96a3ad" : "#7c8b9c",
-    clusterBkg: dark ? "#252b30" : "#f4f7fb",
-    clusterBorder: dark ? "#46515b" : "#d6e0eb",
-    edgeLabelBackground: dark ? "#282e34" : "#f3f6fa",
-    titleColor: dark ? "#e6e9e5" : "#243447",
+    background: dark ? "#181a1f" : "#ffffff",
+    primaryColor: dark ? "#263a55" : "#eaf3ff",
+    primaryTextColor: dark ? "#e8edf5" : "#243447",
+    primaryBorderColor: dark ? "#82b0ff" : "#8aa9d8",
+    secondaryColor: dark ? "#22262c" : "#f4f7fb",
+    secondaryTextColor: dark ? "#e8edf5" : "#344454",
+    tertiaryColor: dark ? "#20242a" : "#f7fafc",
+    tertiaryTextColor: dark ? "#e8edf5" : "#344454",
+    mainBkg: dark ? "#263a55" : "#eaf3ff",
+    textColor: dark ? "#e8edf5" : "#243447",
+    nodeTextColor: dark ? "#e8edf5" : "#243447",
+    nodeBorder: dark ? "#82b0ff" : "#8aa9d8",
+    lineColor: dark ? "#9aa7b8" : "#7c8b9c",
+    defaultLinkColor: dark ? "#9aa7b8" : "#7c8b9c",
+    clusterBkg: dark ? "#20242a" : "#f4f7fb",
+    clusterBorder: dark ? "#414a57" : "#d6e0eb",
+    edgeLabelBackground: dark ? "#252b33" : "#f3f6fa",
+    titleColor: dark ? "#e8edf5" : "#243447",
   };
   return {
     startOnLoad: false,
@@ -231,7 +231,7 @@ async function renderDiagrams(root, isCurrent, cache = null) {
   }
 
   const mode = document.documentElement.dataset.theme;
-  const fontSize = Number.parseFloat(document.documentElement.style.getPropertyValue("--reading-font-size")) || 16;
+  const fontSize = Number.parseFloat(document.documentElement.style.getPropertyValue("--reading-font-size")) || 17;
   const cacheKey = `${mode}:${fontSize}`;
   if (cache && cache.key !== cacheKey) {
     cache.key = cacheKey;

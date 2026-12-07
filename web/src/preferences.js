@@ -5,7 +5,7 @@ const THEMES = new Set(["system", "light", "dark", "sepia"]);
 const WIDTHS = new Set(["compact", "comfortable"]);
 
 export function loadPreferences() {
-  const defaults = { fontSize: 16, lineWidth: "comfortable", theme: "system" };
+  const defaults = { fontSize: 17, lineWidth: "comfortable", theme: "system" };
   try {
     const stored = window.mdReaderNative?.preferences ?? JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
     if (!stored || typeof stored !== "object") {

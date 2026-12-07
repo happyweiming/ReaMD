@@ -8,7 +8,7 @@
     <AssemblyName>ReaMD</AssemblyName>
     <RootNamespace>ReaMD</RootNamespace>
     <ApplicationIcon>../../assets/readmd.ico</ApplicationIcon>
-    <Version>0.2.1</Version>
+    <Version>0.2.2</Version>
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>

@@ -144,7 +144,7 @@ CONFIG=debug ./scripts/run-mac.command
 ./scripts/build-mac-dmg.sh
 ```
 
-产物为 `build/ReaMD-0.2.1-arm64.dmg`。也可将项目上传到 GitHub，工作流 `.github/workflows/macos-dmg.yml` 会在 macOS 构建机上编译、校验并上传 `ReaMD-macOS-arm64` 构建产物。工作流支持手动触发和 `v*` 标签；正式发布由 `.github/workflows/release.yml` 自动构建两个平台并生成 SHA-256 清单。当前为 ad-hoc 签名，未经过 Apple 公证。
+产物为 `build/ReaMD-0.2.2-arm64.dmg`。也可将项目上传到 GitHub，工作流 `.github/workflows/macos-dmg.yml` 会在 macOS 构建机上编译、校验并上传 `ReaMD-macOS-arm64` 构建产物。工作流支持手动触发和 `v*` 标签；正式发布由 `.github/workflows/release.yml` 自动构建两个平台并生成 SHA-256 清单。当前为 ad-hoc 签名，未经过 Apple 公证。
 
 当前项目没有现成测试框架，首轮不额外创建测试脚手架。验证使用固定验收清单、真实浏览器 DOM/控制台/网络检查和原生构建检查；若后续引入自动化测试，必须在本节记录完整命令。
 
@@ -218,7 +218,7 @@ Web 0.1 完成时，`docs/acceptance.md` 的 W-01 至 W-10 全部通过，页面
 
 ## 11. 阅读体验增强（已确认 P0/P1/P2）
 
-- 语义颜色满足功能性文字至少 4.5:1 的目标；保留 16px/1.75 正文基线，优化段落、标题、列表、链接、代码和表格。
+- 语义颜色满足功能性文字至少 4.5:1 的目标；采用 17px/1.78 正文基线，优化段落、标题、列表、链接、代码和表格。
 - Mermaid 支持点击或键盘打开放大视图，SVG 可缩放、拖动、适应窗口，Escape 关闭并恢复阅读位置；只操作当前图表。
 - 正文字号支持 Cmd/Ctrl `+`、`-`、`0`，范围 15–24px；提供紧凑/舒适两档行宽，正文与 UI 独立缩放。
 - 主题包括跟随系统、浅色、深色和低眩光米黄；图表主题随阅读主题重新渲染。

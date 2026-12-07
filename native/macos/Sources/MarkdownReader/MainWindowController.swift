@@ -382,7 +382,7 @@ final class MainWindowController: NSWindowController {
     private func makeNativeScript() -> WKUserScript {
         let defaults = UserDefaults.standard
         let fontSize = defaults.object(forKey: "readingFontSize") == nil
-            ? 16
+            ? 17
             : defaults.integer(forKey: "readingFontSize")
         let storedWidth = defaults.string(forKey: "readingLineWidth")
         let lineWidth = storedWidth == "compact" ? "compact" : "comfortable"

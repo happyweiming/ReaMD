@@ -39,7 +39,7 @@
 | `window.mdReaderMoveSearch(delta)` | `undefined` | `1` 下一个，`-1` 上一个 |
 | `window.mdReaderToggleSidebar()` | `undefined` | 切换目录 |
 | `window.mdReaderChangeFontSize(delta)` | `undefined` | 字号增减 1px，限制在 15–24px |
-| `window.mdReaderResetFontSize()` | `undefined` | 恢复 16px |
+| `window.mdReaderResetFontSize()` | `undefined` | 恢复 17px |
 | `window.mdReaderCloseTab()` | `boolean` | 关闭活动标签；返回关闭后是否仍有标签 |
 
 ## Web 调用原生

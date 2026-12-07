@@ -11,6 +11,10 @@ Windows 版使用 .NET 10 WinForms 和 Microsoft Edge WebView2，与 macOS 版�
 - [CoreWebView2CustomSchemeRegistration](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2customschemeregistration)
 - [CoreWebView2EnvironmentOptions constructor](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2environmentoptions.-ctor)
 
+## 视觉系统
+
+Windows 与 macOS 共用 `web/styles/tokens.css`：17px 正文、812px 舒适行宽、232px 侧栏、32px 控件和中性炭灰深色主题。状态栏样式独立在 `web/styles/statusbar.css`，只保留目录、行宽、主题和字号图标，空状态仅保留 Logo、一个打开按钮和快捷键提示。
+
 ## 本地资源
 
 `CoreWebView2CustomSchemeRegistration("mdreader")` 注册带 authority 的安全自定义协议，应用从 `mdreader://app/index.html` 启动。`WebResourceRequested` 仅拦截该协议，并逐级解析目录链接、校验真实路径归属和 20 MiB 上限。文档同目录共享引用计数资源根，关闭标签时释放。资源响应使用文件流，避免完整内存副本。

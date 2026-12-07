@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.2
+
+### Visual refinement
+
+- Introduce centralized design tokens and independent statusbar styles.
+- Use 17px reading text, 812px comfortable line width, 232px sidebar and 32px controls.
+- Add a single clear action to the empty state.
+- Refresh dark mode to a neutral charcoal palette and align Mermaid colors.
+- Add restrained 140ms transitions and cross-platform font stacks.
+
+### Verification
+
+- Check light/dark empty states and 320/768/1440px layouts.
+- Re-run macOS full diagnostics, Windows unit tests and GUI smoke tests.
+- Keep Native 0.2 lifecycle, resource and security behavior unchanged.
+
 ## 0.2.1
 
 ### Windows hardening
