@@ -362,15 +362,15 @@
 **Description:** 将当前分散的 0.2.3 版本改为单一版本源，并为 macOS 内部 buildNumber、更新 feed 和密钥注入提供构建参数。
 
 **Acceptance criteria:**
-- [ ] `config/version.json` 包含 marketingVersion 0.2.4 与 buildNumber 2。
+- [x] `config/version.json` 包含 marketingVersion 0.2.4 与 buildNumber 2。
 - [ ] macOS Info.plist 的 CFBundleShortVersionString/CFBundleVersion 由版本文件生成。
-- [ ] Windows 版本和 Release 包名由同一版本文件派生。
-- [ ] 仓库不包含任何更新私钥。
+- [x] Windows 版本和 Release 包名由同一版本文件派生。
+- [x] 仓库不包含任何更新私钥。
 
 **Verification:**
-- [ ] shell/Python 语法与 JSON 校验通过。
+- [x] shell/Python 语法与 JSON 校验通过。
 - [ ] macOS CI 构建产物显示 0.2.4/2。
-- [ ] Windows CI 构建产物版本为 0.2.4。
+- [x] Windows CI 构建产物版本为 0.2.4。
 
 **Dependencies:** `docs/auto-update-design.md`
 
@@ -383,14 +383,14 @@
 **Description:** 实现 schema、keyId、通道、版本、包名和 SHA-256 验证，先以 xUnit 覆盖正反路径。
 
 **Acceptance criteria:**
-- [ ] 有效 detached Ed25519 签名和匹配资产通过。
-- [ ] 签名错误、未知 keyId、字段篡改、包名/版本/通道/哈希不匹配全部失败。
-- [ ] 清单和签名大小有上限，错误信息不泄露密钥材料。
-- [ ] 现有 Windows 资源根测试继续通过。
+- [x] 有效 detached Ed25519 签名和匹配资产通过。
+- [x] 签名错误、未知 keyId、字段篡改、包名/版本/通道/哈希不匹配全部失败。
+- [x] 清单和签名大小有上限，底层解析异常统一为领域异常且不泄露密钥材料。
+- [x] 现有 Windows 资源根测试继续通过。
 
 **Verification:**
-- [ ] `dotnet test windows/ReaMD.Tests/ReaMD.Tests.csproj --configuration Release`
-- [ ] Windows CI 构建通过。
+- [x] `dotnet test windows/ReaMD.Tests/ReaMD.Tests.csproj --configuration Release`
+- [x] Windows CI 构建通过（运行 `47862654607`）。
 
 **Dependencies:** Task 21
 
@@ -409,7 +409,7 @@
 - [ ] 更新重启前提示当前标签会关闭，磁盘 Markdown 文件不被修改。
 
 **Verification:**
-- [ ] Windows CI 单元测试与 GUI smoke 通过。
+- [x] Windows CI 单元测试与 GUI smoke 通过（运行 `47862654607`）。
 - [ ] 本地隔离 packages 目录完成旧版到新版模拟升级。
 
 **Dependencies:** Tasks 21–22
