@@ -50,7 +50,6 @@ let displayedHeadingId = null;
 let scrollSpyFrame = null;
 let searchTimer = null;
 let diagramPreferenceTimer = null;
-let titlebarDragStart = null;
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const mobileLayout = window.matchMedia("(max-width: 820px)");
 
@@ -658,27 +657,11 @@ elements.titlebar.addEventListener("dblclick", (event) => {
   }
   postNativeMessage("toggleZoom", {});
 });
-elements.titlebar.addEventListener("pointerdown", (event) => {
-  if (!window.mdReaderNative || event.button !== 0 || event.target.closest("button, .document-tab")) {
+elements.titlebar.addEventListener("mousedown", (event) => {
+  if (!window.mdReaderNative || event.button !== 0 || event.detail > 1 || event.target.closest("button, .document-tab")) {
     return;
   }
-  titlebarDragStart = { x: event.clientX, y: event.clientY };
-});
-window.addEventListener("pointermove", (event) => {
-  if (!titlebarDragStart) {
-    return;
-  }
-  if (Math.hypot(event.clientX - titlebarDragStart.x, event.clientY - titlebarDragStart.y) < 4) {
-    return;
-  }
-  titlebarDragStart = null;
   postNativeMessage("startWindowDrag", {});
-});
-window.addEventListener("pointerup", () => {
-  titlebarDragStart = null;
-});
-window.addEventListener("pointercancel", () => {
-  titlebarDragStart = null;
 });
 elements.fileInput.addEventListener("change", async () => {
   await openFiles(elements.fileInput.files);

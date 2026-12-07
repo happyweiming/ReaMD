@@ -72,7 +72,7 @@
 
 `postNativeMessage("startWindowDrag", {})`
 
-标题栏空白区域按下并移动超过 4px 时发送。macOS 调用 `NSWindow.performDrag`，Windows 使用原生标题栏拖动消息；双击和标签/按钮操作不会触发拖拽。
+标题栏空白区域首次鼠标按下时发送。macOS 调用 `NSWindow.performDrag`，Windows 使用原生标题栏拖动消息；第二次点击和标签/按钮操作不会触发拖拽，因此双击缩放保持可用。
 
 ### `openFiles`
 
