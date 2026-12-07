@@ -45,6 +45,9 @@ final class MainWindowController: NSWindowController {
     private var isPresentingError = false
     private var loadGeneration = 0
     private var webReady = false
+    private var windowDragTimer: Timer?
+    private var windowDragStartMouseLocation = NSPoint.zero
+    private var windowDragStartOrigin = NSPoint.zero
 
     private lazy var webView: WKWebView = {
         let configuration = WKWebViewConfiguration()
@@ -267,23 +270,28 @@ final class MainWindowController: NSWindowController {
     private func startWindowDrag() {
         guard let window else { return }
         NSLog("Markdown Reader start window drag")
-        if let currentEvent = NSApplication.shared.currentEvent, currentEvent.type == .leftMouseDown {
-            window.performDrag(with: currentEvent)
-            return
+        windowDragTimer?.invalidate()
+        windowDragStartMouseLocation = NSEvent.mouseLocation
+        windowDragStartOrigin = window.frame.origin
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self, weak window] _ in
+            guard let self, let window else { return }
+            guard NSEvent.pressedMouseButtons & 1 != 0 else {
+                self.stopWindowDrag()
+                return
+            }
+            let location = NSEvent.mouseLocation
+            window.setFrameOrigin(NSPoint(
+                x: self.windowDragStartOrigin.x + location.x - self.windowDragStartMouseLocation.x,
+                y: self.windowDragStartOrigin.y + location.y - self.windowDragStartMouseLocation.y
+            ))
         }
-        let location = window.convertPoint(fromScreen: NSEvent.mouseLocation)
-        guard let event = NSEvent.mouseEvent(
-            with: .leftMouseDown,
-            location: location,
-            modifierFlags: [],
-            timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber,
-            context: nil,
-            eventNumber: 0,
-            clickCount: 1,
-            pressure: 1
-        ) else { return }
-        window.performDrag(with: event)
+        windowDragTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func stopWindowDrag() {
+        windowDragTimer?.invalidate()
+        windowDragTimer = nil
     }
 
     @objc func openFiles(_ sender: Any?) {
