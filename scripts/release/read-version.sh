@@ -14,7 +14,7 @@ version_value() {
   local value
   value="$(sed -n "s/.*\"$key\": \"\([^\"]*\)\".*/\1/p" "$VERSION_FILE" | head -n 1)"
   if [[ -z "$value" ]]; then
-    value="$(sed -n "s/.*\"$key\": \([0-9]\+\).*/\1/p" "$VERSION_FILE" | head -n 1)"
+    value="$(sed -n "s/.*\"$key\": \([0-9][0-9]*\).*/\1/p" "$VERSION_FILE" | head -n 1)"
   fi
   if [[ -z "$value" ]]; then
     echo "版本文件缺少字段：$key" >&2
