@@ -95,6 +95,7 @@ function mermaidConfig() {
     darkMode: dark,
     flowchart: {
       useMaxWidth: true,
+      htmlLabels: false,
       curve: "basis",
       nodeSpacing: 40,
       rankSpacing: 48,
