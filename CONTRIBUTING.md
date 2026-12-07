@@ -15,4 +15,4 @@
 
 ## Release
 
-Create a `v*` tag after review. The release workflow builds both platforms, runs Windows tests, generates checksums and publishes the release.
+Create a `v*` tag after review. The prepare workflow builds both platforms, signs update metadata, generates checksums, and creates a Draft Release. After isolated update acceptance, run the Publish approved ReaMD release workflow with the `production` environment gate to make the release a stable update source.
