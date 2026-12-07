@@ -116,6 +116,8 @@ jobs:
             echo '拖动标题栏后窗口位置没有变化' >&2
             exit 1
           fi
+          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to set position of window 1 to {0, 25}'
+          sleep 1
 
       - name: Open a document with a relative image
         run: |
