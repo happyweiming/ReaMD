@@ -13,6 +13,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
     <PackageReference Include="NSec.Cryptography" Version="26.4.0" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
     <Content Include="../../web/**/*" Exclude="../../web/*.dmg" Link="Web/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../assets/readmd.ico" Link="readmd.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

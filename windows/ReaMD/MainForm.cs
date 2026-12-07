@@ -18,6 +18,8 @@ public sealed class MainForm : Form
     [DllImport("user32.dll")]
     private static extern IntPtr SendMessage(IntPtr hWnd, int message, IntPtr wParam, IntPtr lParam);
 
+    private readonly ReaMDUpdateManager updateManager = new("https://github.com/happyweiming/ReaMD");
+    private readonly ToolStripMenuItem updateMenuItem = new("检查更新(&U)…");
     private readonly WebView2 webView = new() { Dock = DockStyle.Fill };
     private readonly ResourceRoots roots = new();
     private readonly Dictionary<string, NativeDocument> openedDocuments = new();
@@ -51,6 +53,15 @@ public sealed class MainForm : Form
         if (File.Exists(iconPath)) Icon = new Icon(iconPath);
 
         Controls.Add(webView);
+        updateMenuItem.Enabled = updateManager.CanUpdate;
+        updateMenuItem.Click += (_, _) => ShowUpdateDialog();
+        var helpMenu = new ToolStripMenuItem("帮助(&H)");
+        helpMenu.DropDownItems.Add(updateMenuItem);
+        var menuStrip = new MenuStrip();
+        menuStrip.Items.Add(helpMenu);
+        MainMenuStrip = menuStrip;
+        Controls.Add(menuStrip);
+        menuStrip.BringToFront();
         webView.CreationProperties = new CoreWebView2CreationProperties { IsInPrivateModeEnabled = true };
         Shown += async (_, _) => await InitializeAsync();
         DragEnter += MainForm_DragEnter;
@@ -291,6 +302,14 @@ public sealed class MainForm : Form
         }
     }
 
+    private void ShowUpdateDialog()
+    {
+        if (!updateMenuItem.Enabled)
+            return;
+        using var dialog = new UpdateDialog(updateManager);
+        dialog.ShowDialog(this);
+    }
+
     private void OpenFiles()
     {
         using var dialog = new OpenFileDialog
@@ -469,6 +488,12 @@ public sealed class MainForm : Form
     private void MainForm_KeyDown(object? sender, KeyEventArgs args)
     {
         if (!args.Control) return;
+        if (args.Control && args.Shift && args.KeyCode == Keys.U && updateMenuItem.Enabled)
+        {
+            ShowUpdateDialog();
+            args.SuppressKeyPress = true;
+            return;
+        }
         if (args.Shift && args.KeyCode == Keys.O)
         {
             OpenFolder();

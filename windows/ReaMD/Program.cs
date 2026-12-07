@@ -5,6 +5,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        Velopack.VelopackApp.Build().Run();
         Environment.ExitCode = 0;
         ErrorLogger.Info("ReaMD starting");
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
