@@ -1,4 +1,4 @@
-name: Release ReaMD
+name: Prepare ReaMD release
 
 on:
   push:
@@ -13,14 +13,28 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Build macOS DMG
+      - name: Build signed macOS DMG and appcast
+        env:
+          SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY }}
+          REAMD_SPARKLE_PUBLIC_ED_KEY: ${{ secrets.REAMD_SPARKLE_PUBLIC_ED_KEY }}
         run: |
           chmod +x scripts/*.sh scripts/*.command scripts/release/*.sh
           scripts/build-mac-dmg.sh
+          mkdir -p build/sparkle-feed
+          cp "$(find build -maxdepth 1 -name 'ReaMD-*-arm64.dmg' -print -quit)" build/sparkle-feed/
+          GENERATE_APPCAST_PATH="$(find native/macos/.build -path '*/bin/generate_appcast' -type f -print -quit)"
+          test -n "$GENERATE_APPCAST_PATH"
+          export GENERATE_APPCAST_PATH
+          VERSION="$(sed -n 's/.*"marketingVersion": "\([^"]*\)".*/\1/p' config/version.json | head -n 1)"
+          ./scripts/release/generate-mac-appcast.sh build/sparkle-feed "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/"
+          test -f build/sparkle-feed/appcast.xml
       - uses: actions/upload-artifact@v5
         with:
           name: release-macos
-          path: build/ReaMD-*.dmg
+          path: |
+            build/ReaMD-*.dmg
+            build/sparkle-feed/appcast.xml
+          if-no-files-found: error
 
   build-windows:
     runs-on: windows-latest
@@ -30,6 +44,13 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      - name: Read release version
+        shell: bash
+        run: |
+          chmod +x scripts/release/read-version.sh
+          source scripts/release/read-version.sh
+          echo "REAMD_VERSION=$MARKETING_VERSION" >> "$GITHUB_ENV"
+          echo "REAMD_BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
       - name: Run Windows unit tests
         run: dotnet test windows/ReaMD.Tests/ReaMD.Tests.csproj --configuration Release
       - name: Publish Windows app
@@ -44,16 +65,36 @@ jobs:
           '# ReaMD smoke test' | Set-Content -Encoding utf8 build/test-docs/welcome.md
           $process = Start-Process -FilePath "$PWD/build/windows-x64/ReaMD.exe" -ArgumentList @('--smoke-test', "$PWD/build/test-docs/welcome.md") -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "ReaMD smoke test failed with exit code $($process.ExitCode)" }
-      - name: Package Windows app
+      - name: Package Windows portable ZIP
         shell: pwsh
         run: |
           Compress-Archive -Path build/windows-x64/* -DestinationPath build/ReaMD-windows-x64.zip -Force
-      - uses: actions/upload-artifact@v5
+      - name: Create Velopack release
+        shell: pwsh
+        run: |
+          dotnet tool install --global vpk --version 1.2.161
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          vpk pack --channel stable --runtime win-x64 --packId com.liweiming.readmd --packTitle ReaMD --packVersion $env:REAMD_VERSION --packDir build/windows-x64 --mainExe ReaMD.exe --icon assets/readmd.ico --outputDir build/windows-packages
+      - name: Sign Windows update manifest
+        shell: bash
+        env:
+          WINDOWS_UPDATE_SIGNING_PRIVATE_KEY: ${{ secrets.WINDOWS_UPDATE_SIGNING_PRIVATE_KEY }}
+        run: |
+          key_file="$(mktemp)"
+          printf '%s\n' "$WINDOWS_UPDATE_SIGNING_PRIVATE_KEY" > "$key_file"
+          chmod 600 "$key_file"
+          ./scripts/release/generate-windows-manifest.sh "$REAMD_VERSION" "v$REAMD_VERSION" "$(find build/windows-packages -name '*-full.nupkg' -print -quit)" build/windows-packages
+          rm -f "$key_file"
+      - name: Upload Windows release inputs
+        uses: actions/upload-artifact@v5
         with:
           name: release-windows
-          path: build/ReaMD-windows-x64.zip
+          path: |
+            build/ReaMD-windows-x64.zip
+            build/windows-packages/
+          if-no-files-found: error
 
-  release:
+  prepare-draft-release:
     needs: [build-macos, build-windows]
     runs-on: ubuntu-latest
     steps:
@@ -63,17 +104,26 @@ jobs:
       - name: Generate checksums
         run: |
           cd build/release
-          find . -type f \( -name '*.dmg' -o -name '*.zip' \) -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
-      - name: Create GitHub release
+          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+      - name: Create GitHub draft release
         uses: softprops/action-gh-release@v2
         with:
+          draft: true
           generate_release_notes: true
           files: |
             build/release/**/*.dmg
             build/release/**/*.zip
+            build/release/**/*.exe
+            build/release/**/*.nupkg
+            build/release/**/*.json
+            build/release/**/*.sig
+            build/release/**/*.xml
             build/release/SHA256SUMS.txt
           body: |
-            Native read-only Markdown reader for macOS Apple Silicon and Windows x64.
+            Draft release prepared for isolated update validation.
 
+            This release is not a stable update source until all upgrade, signature,
+            corruption, portable-mode, macOS, and Windows acceptance checks pass.
+
+            Native read-only Markdown reader for macOS Apple Silicon and Windows x64.
             macOS requires macOS 13+. Windows requires Microsoft Edge WebView2 Runtime.
-            See README for installation and current limits.
