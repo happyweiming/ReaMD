@@ -99,7 +99,14 @@ jobs:
             if ((Get-Item $exe).VersionInfo.ProductVersion -eq "0.2.5") { $updated = $true; break }
           }
           $version = (Get-Item $exe).VersionInfo.ProductVersion
-          if (-not $updated) { throw "Expected updated version 0.2.5, got $version" }
+          if (-not $updated) {
+            Get-ChildItem "$env:LOCALAPPDATA\com.liweiming.readmd" -Force | Format-Table Name,LastWriteTime
+            Get-ChildItem "$env:LOCALAPPDATA\com.liweiming.readmd\logs" -Force -ErrorAction SilentlyContinue | ForEach-Object {
+              Write-Output "=== $($_.Name) ==="
+              Get-Content $_.FullName -Tail 80
+            }
+            throw "Expected updated version 0.2.5, got $version"
+          }
 
       - name: Stop update server
         shell: pwsh
