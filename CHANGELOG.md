@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased 0.2.4
+
+### Added
+
+- macOS Sparkle 2 update integration with signed appcasts and sandboxed installer support.
+- Windows Velopack update flow with an independent Ed25519 update manifest and full-package SHA-256 verification.
+- Update progress dialog with non-repeatable check, download, verify, and install actions.
+- Draft-first release workflow plus an approval-gated publish workflow.
+
+### Changed
+
+- Release marketing version and macOS build number now come from `config/version.json`.
+- Windows Setup is the update-enabled installer; the ZIP remains portable and does not support in-app updates.
+- GitHub Actions run for pushes and pull requests, with required Windows and macOS status checks on `main`.
+
+### Fixed
+
+- macOS release builds no longer silently fall back to ad-hoc signing when production credentials are required.
+- Windows update cancellation no longer disposes a CancellationTokenSource while operations may still run.
+- Windows release workflow now accepts the actual Velopack Setup filename instead of an incorrect fixed prefix.
+
+### Verification
+
+- Windows update unit tests and GUI smoke test pass.
+- Windows E2E verifies `0.2.4 Setup → download 0.2.5 → independent manifest verification → SHA-256 verification → Update.exe apply → installed version 0.2.5` (run `47944643095`).
+- macOS framework embedding, launch, and the full existing application regression pass.
+- macOS update E2E and notarized release validation remain pending until the new workflow execution completes.
+
 ## 0.2.3
 
 ### Added

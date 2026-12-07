@@ -485,3 +485,45 @@
 - [ ] Tasks 21–26 全部完成且 CI 通过
 - [ ] 生产密钥和凭据已另行配置，仓库无秘密
 - [ ] M1/Windows 实机验收通过后方可公开稳定更新源
+
+## Task 27: 修正 Sparkle 原始 seed 密钥与发布产物校验
+
+**Description:** 按 Sparkle CLI 源码要求使用 Base64 原始 32 字节 seed，并允许 Velopack packId 前缀的 Setup 文件名。
+
+**Acceptance criteria:**
+- [x] 生产和测试 Sparkle Secrets 均为原始 seed Base64，不是 PEM。
+- [x] 公钥与私钥由同一密钥对生成且已验证可重建。
+- [x] publish-release 接受 `*Setup.exe`。
+- [x] 更新对话框不在操作可能仍运行时 Dispose CancellationTokenSource。
+
+**Verification:** macOS update-test 重新运行并通过 appcast 生成。
+
+**Dependencies:** Tasks 24–25
+
+## Task 28: 开启仓库安全与分支保护
+
+**Description:** 为包含更新签名流程的项目启用基础供应链保护。
+
+**Acceptance criteria:**
+- [x] Secret Scanning 和 push protection 已开启。
+- [x] Vulnerability alerts、Dependabot security updates 和自动修复已开启。
+- [x] `.github/dependabot.yml` 覆盖 Actions、NuGet 和 SwiftPM。
+- [x] `main` 要求 PR review 和 Windows/macOS 状态检查。
+
+**Verification:** GitHub API 返回相应配置。
+
+**Dependencies:** Windows/macOS workflow 已增加 push/PR 触发。
+
+## Task 29: 完成 macOS 更新 E2E 和真实证书公证验收
+
+**Description:** 使用修正后的密钥配置和通用 GUI 定位完成 macOS 0.2.4 → 0.2.5 真实升级。
+
+**Acceptance criteria:**
+- [ ] appcast 生成和签名成功。
+- [ ] Sparkle UI 可找到并触发更新。
+- [ ] 应用安装目录版本最终变为 0.2.5。
+- [ ] Developer ID 签名和 stapled notarization 成功（需要用户提供证书 Secrets）。
+
+**Verification:** macOS update-test 和 tag prepare-release/publish E2E。
+
+**Dependencies:** Tasks 27–28

@@ -135,6 +135,7 @@ ReaMD 当前通过 GitHub Releases 分发 macOS DMG 和 Windows ZIP。用户升�
 
 - 仅提供面向用户的 `stable` 通道；Windows 打包和上传必须显式使用 `--channel stable`，不得依赖 vpk 默认的 `win` 通道。
 - macOS 使用独立 `appcast.xml`；Windows 使用 vpk 生成的 `releases.stable.json` 和独立签名清单。
+- Sparkle CLI 的 `--ed-key-file` 接收原始 32 字节 Ed25519 seed 的 Base64 字符串，不接收 OpenSSL PEM。CI Secret 必须按该格式保存。
 - 测试使用独立仓库、Draft Release 或本地测试源，不与生产稳定源混用。
 - 本地版本高于更新源时显示“当前版本已是最新”，不自动降级。
 
@@ -213,7 +214,7 @@ ReaMD 当前通过 GitHub Releases 分发 macOS DMG 和 Windows ZIP。用户升�
 
 ### 8.5 密钥
 
-- 私钥仅存于受控签名环境或 CI Secret，通过标准输入交给签名工具；禁止命令行明文私钥、仓库文件、日志和 artifact。
+- 私钥仅存于受控签名环境或 CI Secret。Sparkle CLI 接收的是原始 32 字节 seed 的 Base64 字符串，通过标准输入交给 `--ed-key-file -`；禁止命令行明文私钥、仓库文件、日志和 artifact。
 - 公钥只包含 `SUPublicEDKey`，可以公开。
 - CI 建议 Secret 名称：`SPARKLE_EDDSA_PRIVATE_KEY`；名称不是密钥内容。
 - Developer ID 和公证凭据分别管理，不与 EdDSA 私钥复用。
@@ -286,7 +287,7 @@ Idle → Checking → UpToDate
 
 ### 9.4 安装与发布形态
 
-- 首次分发主入口改为 `ReaMD-Setup.exe`，默认按用户安装。
+- 首次分发主入口改为 Velopack 生成的 Setup（当前为 `com.liweiming.readmd-stable-Setup.exe`），默认按用户安装；校验应匹配 `Setup.exe` 后缀而非固定仓库展示名。
 - 发布目录继续使用 `dotnet publish --self-contained true -r win-x64`，再由 vpk 打包。
 - 使用 vpk 生成 Setup、完整更新包、稳定通道清单及可选 delta；清单格式以锁定版本的实际产物为准，不手写。
 - `packId` 使用稳定且唯一的 `com.liweiming.readmd`，`mainExe` 为 `ReaMD.exe`。
@@ -343,7 +344,7 @@ macOS：
 
 Windows：
 
-- `ReaMD-Setup.exe`
+- Velopack 生成的 `*Setup.exe`
 - vpk 完整更新包和 `releases.stable.json` 稳定通道清单
 - `windows-update-manifest.json` 与 `windows-update-manifest.json.sig`
 - 可选 delta 包
