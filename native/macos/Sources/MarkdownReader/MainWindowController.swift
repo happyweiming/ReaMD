@@ -369,7 +369,44 @@ final class MainWindowController: NSWindowController {
     }
 
     @objc func checkForUpdates(_ sender: Any?) {
+        if isUpdateLocationBlocked {
+            presentUpdateLocationWarning()
+            return
+        }
+        guard (Bundle.main.infoDictionary?["SUPublicEDKey"] as? String)?.isEmpty == false else {
+            presentUpdateConfigurationWarning()
+            return
+        }
         updater.checkForUpdates(sender)
+    }
+
+    private var isUpdateLocationBlocked: Bool {
+        let bundleURL = Bundle.main.bundleURL
+        if bundleURL.standardizedFileURL.path.contains("/AppTranslocation/") {
+            return true
+        }
+        let values = try? bundleURL.resourceValues(forKeys: [.volumeIsReadOnlyKey])
+        return values?.volumeIsReadOnly == true
+    }
+
+    private func presentUpdateLocationWarning() {
+        guard let window else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "当前安装位置无法更新"
+        alert.informativeText = "请先将 ReaMD 从磁盘映像拖到“应用程序”文件夹，再重新打开并检查更新。"
+        alert.addButton(withTitle: "好")
+        alert.beginSheetModal(for: window, completionHandler: nil)
+    }
+
+    private func presentUpdateConfigurationWarning() {
+        guard let window else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "更新功能尚未配置"
+        alert.informativeText = "此构建缺少更新签名公钥，无法验证更新包。请使用正式签名构建。"
+        alert.addButton(withTitle: "好")
+        alert.beginSheetModal(for: window, completionHandler: nil)
     }
 
     @objc func closeDocument(_ sender: Any?) {

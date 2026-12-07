@@ -148,7 +148,7 @@ ReaMD 当前通过 GitHub Releases 分发 macOS DMG 和 Windows ZIP。用户升�
 
 ### 8.1 客户端集成
 
-- 通过 SwiftPM 引入 Sparkle 2，最低采用支持 signed feed 的 Sparkle 2.9 稳定版本，锁定经过安全审阅的具体版本并提交 `Package.resolved`。
+- 通过 SwiftPM 引入 Sparkle 2，最低采用支持 signed feed 的 Sparkle 2.9 稳定版本，并在 `Package.swift` 中锁定经过安全审阅的具体版本；SwiftPM 解析产生的 `Package.resolved` 在 macOS CI 首次解析后提交。
 - 将同版本 `Sparkle.framework` 保留符号链接地嵌入 `Contents/Frameworks`，并在 SwiftPM 链接设置中配置 `@loader_path/../Frameworks` rpath；客户端库、`generate_appcast` 与签名工具不得混用版本。
 - 新增 `UpdateController.swift`，持有 `SPUStandardUpdaterController`，将“检查更新…”菜单动作接到 `checkForUpdates:`。
 - 使用 Sparkle 标准更新界面，不在 WebView 中自绘安装器。
