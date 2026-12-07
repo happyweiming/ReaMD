@@ -273,8 +273,15 @@ final class MainWindowController: NSWindowController {
         windowDragTimer?.invalidate()
         windowDragStartMouseLocation = NSEvent.mouseLocation
         windowDragStartOrigin = window.frame.origin
-        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self, weak window] _ in
-            guard let self, let window else { return }
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self, weak window] timer in
+            guard let self else {
+                timer.invalidate()
+                return
+            }
+            guard let window else {
+                self.stopWindowDrag()
+                return
+            }
             guard NSEvent.pressedMouseButtons & 1 != 0 else {
                 self.stopWindowDrag()
                 return

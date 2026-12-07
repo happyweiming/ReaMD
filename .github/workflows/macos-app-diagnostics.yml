@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   diagnose-app:
-    runs-on: macos-latest
+    runs-on: macos-15
     env:
       VERSION: 0.2.2
       MD_READER_SMOKE_TEST: 1
