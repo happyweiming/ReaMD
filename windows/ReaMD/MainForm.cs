@@ -199,7 +199,6 @@ public sealed class MainForm : Form
     private void ShowRetry(string message)
     {
         var response = MessageBox.Show(
-        var response = MessageBox.Show(
             message,
             "ReaMD 加载失败",
             MessageBoxButtons.RetryCancel,
