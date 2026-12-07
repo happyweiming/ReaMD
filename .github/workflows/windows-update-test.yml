@@ -28,18 +28,23 @@ jobs:
           echo "OLD_VERSION=$MARKETING_VERSION" >> "$GITHUB_ENV"
           echo "NEW_VERSION=0.2.5" >> "$GITHUB_ENV"
 
-      - name: Publish app
+      - name: Publish old app
         shell: pwsh
         run: |
-          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-x64 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeSourceRevisionInInformationalVersion=false -p:Version=$env:OLD_VERSION
+          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-old -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeSourceRevisionInInformationalVersion=false -p:Version=$env:OLD_VERSION
+
+      - name: Publish new app
+        shell: pwsh
+        run: |
+          dotnet publish windows/ReaMD/ReaMD.csproj --configuration Release --runtime win-x64 --self-contained true --output build/windows-new -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeSourceRevisionInInformationalVersion=false -p:Version=$env:NEW_VERSION
 
       - name: Pack old and new Velopack releases
         shell: pwsh
         run: |
           dotnet tool install --global vpk --version 1.2.161
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
-          vpk pack --channel stable --runtime win-x64 --packId com.liweiming.readmd --packTitle ReaMD --packVersion 0.2.4 --packDir build/windows-x64 --mainExe ReaMD.exe --icon assets/readmd.ico --outputDir build/packages-old
-          vpk pack --channel stable --runtime win-x64 --packId com.liweiming.readmd --packTitle ReaMD --packVersion 0.2.5 --packDir build/windows-x64 --mainExe ReaMD.exe --icon assets/readmd.ico --outputDir build/packages-new
+          vpk pack --channel stable --runtime win-x64 --packId com.liweiming.readmd --packTitle ReaMD --packVersion 0.2.4 --packDir build/windows-old --mainExe ReaMD.exe --icon assets/readmd.ico --outputDir build/packages-old
+          vpk pack --channel stable --runtime win-x64 --packId com.liweiming.readmd --packTitle ReaMD --packVersion 0.2.5 --packDir build/windows-new --mainExe ReaMD.exe --icon assets/readmd.ico --outputDir build/packages-new
 
       - name: Generate signed update manifest
         shell: bash
