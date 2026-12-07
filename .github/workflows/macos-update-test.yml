@@ -1,0 +1,106 @@
+name: Test macOS update flow
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-update-e2e:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build isolated old and new test apps
+        env:
+          REAMD_SPARKLE_PUBLIC_ED_KEY: ${{ secrets.REAMD_SPARKLE_TEST_PUBLIC_ED_KEY }}
+          SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_TEST_PRIVATE_KEY }}
+        run: |
+          chmod +x scripts/*.sh scripts/release/*.sh
+          VERSION=0.2.4 BUILD_NUMBER=2 REAMD_SPARKLE_FEED_URL=http://127.0.0.1:8765/appcast.xml scripts/build-mac-dmg.sh
+          cp build/ReaMD-0.2.4-arm64.dmg build/ReaMD-update-old.dmg
+          VERSION=0.2.5 BUILD_NUMBER=3 REAMD_SPARKLE_FEED_URL=http://127.0.0.1:8765/appcast.xml scripts/build-mac-dmg.sh
+          mkdir -p build/sparkle-feed
+          cp build/ReaMD-0.2.5-arm64.dmg build/sparkle-feed/
+          export SPARKLE_ARTIFACT_DIR="$PWD/native/macos/.build"
+          ./scripts/release/generate-mac-appcast.sh build/sparkle-feed "http://127.0.0.1:8765/"
+          test -f build/sparkle-feed/appcast.xml
+
+      - name: Serve appcast and update package
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory build/sparkle-feed > build/macos-update-http.log 2>&1 &
+          echo $! > build/macos-update-http.pid
+          sleep 3
+
+      - name: Install old test app
+        run: |
+          mkdir -p "$HOME/Applications"
+          rm -rf "$HOME/Applications/ReaMD.app"
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/build/old-mount" build/ReaMD-update-old.dmg
+          cp -R "$PWD/build/old-mount/ReaMD.app" "$HOME/Applications/ReaMD.app"
+          hdiutil detach "$PWD/build/old-mount"
+          plutil -extract CFBundleShortVersionString raw "$HOME/Applications/ReaMD.app/Contents/Info.plist" | grep -Fx '0.2.4'
+          open "$HOME/Applications/ReaMD.app"
+          sleep 10
+
+      - name: Trigger update and wait for replacement
+        run: |
+          osascript -e '
+            tell application "ReaMD" to activate
+            delay 2
+            tell application "System Events"
+              tell process "MarkdownReader"
+                click menu item "检查更新…" of menu 1 of menu bar item "ReaMD" of menu bar 1
+              end tell
+            end tell
+          '
+          osascript -e '
+            with timeout of 90 seconds
+              repeat
+                try
+                  tell application "System Events"
+                    set updateButton to first button of window 1 of process "Updater" whose name is "Install Update"
+                    click updateButton
+                  end tell
+                  exit repeat
+                on error
+                  delay 1
+                end try
+              end repeat
+            end timeout
+          '
+          for i in {1..90}; do
+            version="$(plutil -extract CFBundleShortVersionString raw "$HOME/Applications/ReaMD.app/Contents/Info.plist" 2>/dev/null || true)"
+            if [[ "$version" == "0.2.5" ]]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "macOS update did not complete; last version: $version" >&2
+          cat build/macos-update-http.log >&2 || true
+          exit 1
+
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p build/macos-update-artifacts
+          cp build/macos-update-http.log build/macos-update-artifacts/ 2>/dev/null || true
+          pgrep -fl MarkdownReader > build/macos-update-artifacts/processes.log 2>/dev/null || true
+          pgrep -fl Updater > build/macos-update-artifacts/updater.log 2>/dev/null || true
+          screencapture -x build/macos-update-artifacts/screen.png || true
+
+      - name: Stop update server
+        if: always()
+        run: |
+          if [[ -f build/macos-update-http.pid ]]; then
+            kill "$(cat build/macos-update-http.pid)" 2>/dev/null || true
+          fi
+
+      - name: Upload macOS update evidence
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ReaMD-macos-update-e2e
+          path: build/macos-update-artifacts
+          if-no-files-found: warn
