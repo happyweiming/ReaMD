@@ -91,6 +91,7 @@ function mermaidConfig() {
   return {
     startOnLoad: false,
     securityLevel: "strict",
+    htmlLabels: false,
     theme: "base",
     darkMode: dark,
     flowchart: {
