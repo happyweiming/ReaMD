@@ -11,8 +11,10 @@ public sealed class UpdateDialog : Form
     private readonly Button downloadButton = new() { Text = "下载更新", Enabled = false, Width = 104 };
     private readonly Button installButton = new() { Text = "更新并重启", Enabled = false, Width = 112 };
     private readonly Button closeButton = new() { Text = "关闭", Width = 76, DialogResult = DialogResult.Cancel };
+    private readonly CancellationTokenSource cancellation = new();
     private UpdateInfo? pendingUpdate;
     private bool working;
+    private bool closing;
 
     public UpdateDialog(ReaMDUpdateManager updateManager)
     {
@@ -42,6 +44,11 @@ public sealed class UpdateDialog : Form
 
         downloadButton.Click += DownloadButton_Click;
         installButton.Click += InstallButton_Click;
+        FormClosing += (_, _) =>
+        {
+            closing = true;
+            cancellation.Cancel();
+        };
         Shown += async (_, _) => await CheckAsync();
     }
 
@@ -50,7 +57,7 @@ public sealed class UpdateDialog : Form
         await RunAsync(async () =>
         {
             SetStatus("正在检查更新…");
-            var result = await updateManager.CheckAsync();
+            var result = await updateManager.CheckAsync(cancellation.Token);
             Apply(result);
         });
     }
@@ -64,24 +71,17 @@ public sealed class UpdateDialog : Form
         await RunAsync(async () =>
         {
             SetStatus("正在下载更新…");
-            var result = await updateManager.DownloadAndVerifyAsync(update, value =>
-            {
-                if (InvokeRequired)
-                {
-                    BeginInvoke(new Action(() => progressBar.Value = Math.Clamp(value, 0, 100)));
-                }
-                else
-                {
-                    progressBar.Value = Math.Clamp(value, 0, 100);
-                }
-            });
+            var result = await updateManager.DownloadAndVerifyAsync(
+                update,
+                value => SafeSetProgress(Math.Clamp(value, 0, 100)),
+                cancellation.Token);
             Apply(result);
         });
     }
 
-    private async void InstallButton_Click(object? sender, EventArgs e)
+    private void InstallButton_Click(object? sender, EventArgs e)
     {
-        if (pendingUpdate is null)
+        if (closing || pendingUpdate is null)
             return;
 
         var confirmation = MessageBox.Show(
@@ -90,23 +90,25 @@ public sealed class UpdateDialog : Form
             "确认更新",
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Information);
-        if (confirmation != DialogResult.Yes)
+        if (confirmation != DialogResult.Yes || closing)
             return;
 
         SetStatus("正在应用更新…");
-        await Task.Yield();
         updateManager.InstallAndRestart(pendingUpdate);
     }
 
     private void Apply(UpdateCheckResult result)
     {
+        if (closing || IsDisposed)
+            return;
+
         pendingUpdate = result.Update;
-        progressBar.Value = result.Status switch
+        SafeSetProgress(result.Status switch
         {
             UpdateStatus.Available => 0,
             UpdateStatus.Ready => 100,
             _ => progressBar.Value,
-        };
+        });
         downloadButton.Enabled = result.Status == UpdateStatus.Available;
         installButton.Enabled = result.Status == UpdateStatus.Ready;
 
@@ -115,7 +117,8 @@ public sealed class UpdateDialog : Form
             UpdateStatus.UpToDate => $"当前已是最新版本：{updateManager.CurrentVersion}",
             UpdateStatus.Available => $"发现新版本：{result.Update!.TargetFullRelease.Version}",
             UpdateStatus.Ready => "更新包已通过独立签名和 SHA-256 校验，可以安装。",
-            UpdateStatus.Portable or UpdateStatus.NotInstalled => result.Message ?? "当前安装方式不支持应用内更新。",
+            UpdateStatus.Portable => result.Message ?? "便携版请重新下载 Setup 更新。",
+            UpdateStatus.NotInstalled => result.Message ?? "当前实例不是由 Setup 安装的，无法应用内更新。",
             _ => result.Message ?? "检查更新失败，当前版本未发生变化。",
         };
         SetStatus(message);
@@ -123,7 +126,7 @@ public sealed class UpdateDialog : Form
 
     private async Task RunAsync(Func<Task> action)
     {
-        if (working)
+        if (working || closing)
             return;
 
         working = true;
@@ -139,8 +142,46 @@ public sealed class UpdateDialog : Form
         }
     }
 
+    private void SafeSetProgress(int value)
+    {
+        if (closing || IsDisposed)
+            return;
+
+        try
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action(() => progressBar.Value = value));
+            }
+            else
+            {
+                progressBar.Value = value;
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
     private void SetStatus(string message)
     {
-        statusLabel.Text = message;
+        if (!closing && !IsDisposed)
+        {
+            statusLabel.Text = message;
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            cancellation.Cancel();
+            cancellation.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 }

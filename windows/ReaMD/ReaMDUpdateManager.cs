@@ -17,7 +17,13 @@ public enum UpdateStatus
 
 public sealed record UpdateCheckResult(UpdateStatus Status, UpdateInfo? Update = null, string? Message = null);
 
-public sealed class ReaMDUpdateManager(IUpdateSource source, string updateAssetBaseUrl) : UpdateManager(source)
+public sealed class ReaMDUpdateManager(IUpdateSource source, string updateAssetBaseUrl) : UpdateManager(
+    source,
+    new UpdateOptions
+    {
+        AllowVersionDowngrade = false,
+        MaximumDeltasBeforeFallback = 0,
+    })
 {
     private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(45) };
 
@@ -35,15 +41,17 @@ public sealed class ReaMDUpdateManager(IUpdateSource source, string updateAssetB
 
         try
         {
-            var update = await CheckForUpdatesAsync();
+            var update = await CheckForUpdatesSafeAsync(cancellationToken);
             if (update is null)
                 return new UpdateCheckResult(UpdateStatus.UpToDate);
+            if (update.IsDowngrade)
+                throw new UpdateManifestVerificationException("更新服务返回了较低版本，已阻止降级。");
 
             var asset = update.TargetFullRelease;
             if (string.IsNullOrEmpty(asset.SHA256))
                 throw new UpdateManifestVerificationException("更新包缺少 SHA-256 校验值。");
             var manifestAddress = $"{UpdateAssetBaseUrl}/windows-update-manifest.json";
-            var manifest = await ReadLimitedAsync($"{manifestAddress}", 64 * 1024, cancellationToken);
+            var manifest = await ReadLimitedAsync(manifestAddress, 64 * 1024, cancellationToken);
             var signature = await ReadLimitedAsync($"{manifestAddress}.sig", 128, cancellationToken);
 
             UpdateManifestVerifier.Verify(
@@ -54,7 +62,7 @@ public sealed class ReaMDUpdateManager(IUpdateSource source, string updateAssetB
                     $"v{asset.Version}",
                     asset.Version.ToString(),
                     asset.FileName,
-                    Convert.FromHexString(asset.SHA256)),
+                    ParsePackageHash(asset.SHA256)),
                 UpdateSigningKeys.Windows);
 
             return new UpdateCheckResult(UpdateStatus.Available, update);
@@ -123,6 +131,27 @@ public sealed class ReaMDUpdateManager(IUpdateSource source, string updateAssetB
     }
 
     public void InstallAndRestart(UpdateInfo update) => ApplyUpdatesAndRestart(update.TargetFullRelease);
+
+    private async Task<UpdateInfo?> CheckForUpdatesSafeAsync(CancellationToken cancellationToken)
+    {
+        using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var checkTask = CheckForUpdatesAsync();
+        await Task.WhenAny(checkTask, Task.Delay(Timeout.Infinite, linkedCancellation.Token));
+        cancellationToken.ThrowIfCancellationRequested();
+        return await checkTask;
+    }
+
+    private static byte[] ParsePackageHash(string value)
+    {
+        try
+        {
+            return Convert.FromHexString(value);
+        }
+        catch (FormatException)
+        {
+            throw new UpdateManifestVerificationException("更新包 SHA-256 校验值格式无效。");
+        }
+    }
 
     private static async Task<byte[]> ReadLimitedAsync(string url, int maximumBytes, CancellationToken cancellationToken)
     {
