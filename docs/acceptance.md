@@ -230,6 +230,8 @@ DMG 使用 ad-hoc 签名且未公证，因此首次打开可能出现安全提�
 
 ---
 
+本轮视觉改版验证：macOS 完整回归通过（[47760306461](https://github.com/happyweiming/ReaMD/actions/runs/47760306461)）；Windows 单元测试与 GUI 冒烟通过（[47760311036](https://github.com/happyweiming/ReaMD/actions/runs/47760311036)）。浅色/深色空状态、17px 正文、812px 行宽、232px 侧栏、32px 控件及 320/768/1440px 布局均已检查。代码审校未发现新的功能或安全回归。
+
 ## Web 0.1 实施验证记录
 
 验证环境：Ubuntu 内置真实浏览器与隔离的 headless Chrome。以下结果不是 Mac Safari 或 WKWebView 的验收结果。
