@@ -61,6 +61,7 @@ else
   SIGN_IDENTITY="-"
 fi
 for target in \
+  "$SPARKLE_FRAMEWORK/Versions/B/XPCServices/Downloader.xpc" \
   "$SPARKLE_FRAMEWORK/Versions/B/XPCServices/Installer.xpc" \
   "$SPARKLE_FRAMEWORK/Versions/B/Autoupdate" \
   "$SPARKLE_FRAMEWORK/Versions/B/Updater.app" \

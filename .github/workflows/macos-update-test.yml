@@ -80,7 +80,7 @@ jobs:
           cat build/macos-update-artifacts/menu-click.log
           cat > build/sparkle-click.js <<'JAVASCRIPT'
           const se = Application('System Events');
-          const wanted = /(install|update|upgrade|安装|更新|升级)/i;
+          const wanted = /(install|update|upgrade|relaunch|restart|finish|done|安装|更新|升级|重新打开|重新启动|重启|完成)/i;
           const ack = /^(yes|allow|ok|好|好的|允许)$/i;
           const contextHint = /(sparkle|updater|installer|update|available|release|version|permission|授权|更新|升级|签名|错误)/i;
           const hostHint = /^(markdownreader|readmd|reamd)$/i;
@@ -203,11 +203,19 @@ jobs:
             if [[ "$version" == "0.2.5" ]]; then
               exit 0
             fi
+            if (( i % 5 == 0 )); then
+            {
+              echo "--- install poll $i (version=${version:-unknown}) ---"
+              pgrep -fl 'MarkdownReader|Updater|Autoupdate|Installer.xpc|SecurityAgent' || echo 'no update processes'
+              osascript -l JavaScript build/sparkle-click.js 2>&1 || true
+            } >> build/macos-update-artifacts/install-progress.log
+            fi
             sleep 2
           done
           echo "macOS update did not complete; last version: $version" >&2
           cat build/macos-update-http.log >&2 || true
           tail -n 30 build/macos-update-artifacts/click-attempts.log >&2 || true
+          tail -n 60 build/macos-update-artifacts/install-progress.log >&2 || true
           exit 1
 
       - name: Collect logs
