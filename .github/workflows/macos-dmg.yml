@@ -14,7 +14,6 @@ jobs:
     runs-on: macos-latest
     env:
       MD_READER_SMOKE_TEST: 1
-      REAMD_SPARKLE_PUBLIC_ED_KEY: ${{ secrets.REAMD_SPARKLE_PUBLIC_ED_KEY }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v5

@@ -557,3 +557,23 @@
 **Verification:** macOS 更新 E2E `47964872215` 通过：0.2.4/2 与 0.2.5/3 两个隔离包 → 检查更新 → 点击"安装更新" → 下载 DMG → 安装目录版本变为 0.2.5。
 
 **Dependencies:** Tasks 24、27、29、30
+
+## Task 32: 移除 macOS 应用内更新（Sparkle）
+
+**Description:** 分发签名与公证需要付费 Apple Developer 凭据，成本高于收益。整体移除 macOS 应用内更新，macOS 改为直接分发 DMG；Windows Velopack 更新保持不变。本任务取代 Task 24、29、30 中的 macOS 更新部分。
+
+**Acceptance criteria:**
+- [x] 删除 `import Sparkle`、`SPUStandardUpdaterController`、`checkForUpdates` 与两个保护弹窗（约 42 行）。
+- [x] 删除「检查更新…」菜单项。
+- [x] 移除 SwiftPM Sparkle 依赖、`Package.resolved` 与多余的 rpath linker 设置。
+- [x] 移除 Info.plist 的 `SUFeedURL`/`SUPublicEDKey`/`SUEnableAutomaticChecks`/`SUEnableInstallerLauncherService`。
+- [x] 移除 entitlements 中 Sparkle 的两个 mach-lookup 例外。
+- [x] 移除构建脚本的 Sparkle.framework 查找、拷贝与 5 处嵌套签名。
+- [x] 删除 `generate-mac-appcast.sh` 与 `macos-update-test.yml`；清理 `configure-mac-info.sh`、`read-version.sh`、`config/version.json`。
+- [x] `release.yml` 改为有证书则签名公证、无证书则 ad-hoc；`publish-release.yml` 不再要求 appcast.xml。
+- [x] 诊断工作流不再断言 Sparkle.framework 与 rpath。
+- [ ] 移除后 macOS 全量阅读回归与 Windows 回归通过。
+
+**Verification:** PR 检查 `diagnose-app` 与 `build-windows`；合并后 main 的 push 检查。
+
+**Dependencies:** Tasks 24、29、30、31

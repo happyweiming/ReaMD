@@ -25,7 +25,6 @@ version_value() {
 
 MARKETING_VERSION="${MARKETING_VERSION:-$(version_value marketingVersion)}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(version_value buildNumber)}"
-SPARKLE_FEED_URL="${SPARKLE_FEED_URL:-$(version_value sparkleFeedUrl)}"
 WINDOWS_UPDATE_SOURCE="${WINDOWS_UPDATE_SOURCE:-$(version_value windowsUpdateSource)}"
 
-export MARKETING_VERSION BUILD_NUMBER SPARKLE_FEED_URL WINDOWS_UPDATE_SOURCE
+export MARKETING_VERSION BUILD_NUMBER WINDOWS_UPDATE_SOURCE

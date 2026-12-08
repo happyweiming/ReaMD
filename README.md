@@ -6,7 +6,7 @@ ReaMD is a lightweight, read-only Markdown reader for **macOS (Apple Silicon)** 
 
 - Read `.md` and `.markdown` files without modifying them
 - Multiple document tabs
-- In-app update support for signed future releases (Sparkle on macOS, Velopack on Windows)
+- In-app update support on Windows (Velopack); macOS is distributed as a DMG without in-app updates
 - Manual reload of the current file without resetting other tabs (`Cmd/Ctrl+R`)
 - Table of contents with scroll tracking
 - In-document keyword search
@@ -46,14 +46,11 @@ Requirements: Xcode or Command Line Tools with Swift.
 
 The DMG is generated under `build/`. Release version and build number are read from `config/version.json`; override them only for isolated update testing.
 
-For an updater-enabled production build, provide:
-
-```bash
-export REAMD_SPARKLE_PUBLIC_ED_KEY='<base64 raw ed25519 seed public key>'
-export REAMD_REQUIRE_SPARKLE_PUBLIC_ED_KEY=1
-```
-
-The corresponding Sparkle private key used by `generate_appcast` is the Base64-encoded raw 32-byte seed, not an OpenSSL PEM file.
+By default the DMG is ad-hoc signed, so macOS shows a Gatekeeper prompt on first open
+(right-click the app, then Open). To produce a Developer ID signed and notarized DMG,
+export `REAMD_MAC_CODE_SIGN_IDENTITY` with the full identity name and run
+`scripts/release/notarize-mac-dmg.sh` against the generated DMG. The release workflow
+does this automatically when the `MACOS_DEVELOPER_ID_*` and `NOTARY_*` secrets are set.
 
 ### Windows
 

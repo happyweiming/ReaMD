@@ -237,4 +237,4 @@ Web 0.1 完成时，`docs/acceptance.md` 的 W-01 至 W-10 全部通过，页面
 
 ## 13. 应用内更新（设计待评审）
 
-远程应用更新采用 Sparkle 2（macOS）与 Velopack（Windows）的分平台方案，详细设计见 `docs/auto-update-design.md`。该功能尚未实施；在文档评审和更新签名方案确认前，不改变现有发布流程。
+远程应用更新仅保留 Windows 的 Velopack 方案。macOS 的 Sparkle 方案已实现并验证后整体移除：分发签名与公证需要付费 Apple Developer 凭据，成本高于收益，macOS 改为直接分发 DMG。历史设计见 `docs/auto-update-design.md`（macOS 部分已作废）。
