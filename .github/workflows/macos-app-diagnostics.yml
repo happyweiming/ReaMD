@@ -17,7 +17,6 @@ jobs:
     runs-on: macos-15
     env:
       MD_READER_SMOKE_TEST: 1
-      REAMD_SPARKLE_PUBLIC_ED_KEY: ${{ secrets.REAMD_SPARKLE_PUBLIC_ED_KEY }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -42,8 +41,6 @@ jobs:
           echo "WebContent PIDs owned by this launch: $(tr '\n' ' ' < build/webcontent-pid.txt)"
           test -s build/webcontent-pid.txt
           test -s build/ReaMD.app/Contents/Resources/MDReader.icns
-          test -d build/ReaMD.app/Contents/Frameworks/Sparkle.framework
-          otool -L build/ReaMD.app/Contents/MacOS/MarkdownReader | grep -F '@rpath/Sparkle.framework'
           screencapture -x build/md-reader-empty.png
 
       - name: Verify titlebar double click zoom

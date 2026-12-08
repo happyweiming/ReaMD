@@ -19,7 +19,6 @@ Create a `v*` tag after review. The prepare workflow builds and signs both platf
 
 Update signing secrets:
 
-- `SPARKLE_EDDSA_PRIVATE_KEY` and `REAMD_SPARKLE_PUBLIC_ED_KEY` use Base64-encoded raw 32-byte Ed25519 seeds/keys, not PEM.
 - `WINDOWS_UPDATE_SIGNING_PRIVATE_KEY` is an OpenSSL Ed25519 PEM private key; its public key is embedded in the Windows app.
 - macOS production releases also require Developer ID certificate secrets and notarization credentials configured before the release workflow can pass.
 

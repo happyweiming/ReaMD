@@ -110,7 +110,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applicationItem.submenu = applicationMenu
         applicationMenu.addItem(withTitle: "关于 ReaMD", action: nil, keyEquivalent: "")
         applicationMenu.addItem(.separator())
-        applicationMenu.addItem(menuItem("检查更新…", action: #selector(MainWindowController.checkForUpdates(_:)), key: "", target: windowController))
         applicationMenu.addItem(.separator())
         applicationMenu.addItem(withTitle: "退出 ReaMD", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 

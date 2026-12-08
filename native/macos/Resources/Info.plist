@@ -26,14 +26,6 @@
     <true/>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
-    <key>SUFeedURL</key>
-    <string>__SPARKLE_FEED_URL__</string>
-    <key>SUPublicEDKey</key>
-    <string>__SUPublicEDKey__</string>
-    <key>SUEnableAutomaticChecks</key>
-    <false/>
-    <key>SUEnableInstallerLauncherService</key>
-    <true/>
     <key>SURequireSignedFeed</key>
     <true/>
     <key>SUVerifyUpdateBeforeExtraction</key>

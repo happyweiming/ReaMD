@@ -4,7 +4,6 @@
 
 ### Added
 
-- macOS Sparkle 2 update integration with signed appcasts and sandboxed installer support.
 - Windows Velopack update flow with an independent Ed25519 update manifest and full-package SHA-256 verification.
 - Update progress dialog with non-repeatable check, download, verify, and install actions.
 - Draft-first release workflow plus an approval-gated publish workflow.
@@ -14,10 +13,14 @@
 - Release marketing version and macOS build number now come from `config/version.json`.
 - Windows Setup is the update-enabled installer; the ZIP remains portable and does not support in-app updates.
 - GitHub Actions run for pushes and pull requests, with required Windows and macOS status checks on `main`.
+- macOS release signing is optional: with the `MACOS_DEVELOPER_ID_*` and `NOTARY_*` secrets the DMG is Developer ID signed and notarized; without them it is ad-hoc signed and macOS shows a Gatekeeper prompt on first open.
+
+### Removed
+
+- macOS in-app updates (Sparkle 2): the `检查更新…` menu entry, `SPUStandardUpdaterController`, the Sparkle dependency and embedded framework, the sandbox mach-lookup exceptions, `SUFeedURL`/`SUPublicEDKey` injection, appcast generation, and the macOS update E2E workflow. The feature was implemented and verified end to end (run `47964872215`) before removal; distributing a notarized macOS build requires paid Apple Developer credentials, which outweighed the benefit. macOS is distributed as a DMG, and Windows in-app updates are unchanged.
 
 ### Fixed
 
-- macOS release builds no longer silently fall back to ad-hoc signing when production credentials are required.
 - macOS build scripts honour `VERSION`, `BUILD_NUMBER` and the other `config/version.json` fields when they are supplied as environment overrides, instead of silently re-reading the file and collapsing separately versioned test builds to the same bundle version.
 - `version_value` tolerates optional whitespace after JSON colons, and `release.yml` reads the marketing version through the shared script.
 - Windows update cancellation no longer disposes a CancellationTokenSource while operations may still run.
@@ -28,8 +31,8 @@
 - Windows update unit tests and GUI smoke test pass.
 - Windows E2E verifies `0.2.4 Setup → download 0.2.5 → independent manifest verification → SHA-256 verification → Update.exe apply → installed version 0.2.5` (runs `47944643095`, `47952219360`).
 - macOS framework embedding, launch, and the full existing application regression pass (run `47956620183`), including WebContent crash recovery asserted by polling the app log.
-- macOS update E2E verifies `0.2.4/2 → check for updates → signed appcast → click Install → download ReaMD-0.2.5-arm64.dmg → installed version 0.2.5/3` (run `47964872215`); the workflow mounts each DMG and asserts both bundle version fields before generating the appcast.
-- Notarized release validation remains pending until Apple Developer ID credentials are configured.
+- macOS reading regression (launch, titlebar, selection/copy, disk reload, WebContent crash recovery, resource release, size limit, ready timeout, DMG cold launch) passes after the Sparkle removal.
+- Notarized release validation remains optional and unverified until Apple Developer ID credentials are configured.
 
 ## 0.2.3
 

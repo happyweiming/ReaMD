@@ -13,11 +13,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Build signed macOS DMG and appcast
+      - name: Build macOS DMG
         env:
-          SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY }}
-          REAMD_SPARKLE_PUBLIC_ED_KEY: ${{ secrets.REAMD_SPARKLE_PUBLIC_ED_KEY }}
-          REAMD_REQUIRE_SPARKLE_PUBLIC_ED_KEY: 1
           MACOS_DEVELOPER_ID_P12_BASE64: ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           MACOS_DEVELOPER_ID_NAME: ${{ secrets.MACOS_DEVELOPER_ID_NAME }}
@@ -26,24 +23,24 @@ jobs:
           NOTARY_APP_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
         run: |
           chmod +x scripts/*.sh scripts/*.command scripts/release/*.sh
-          source scripts/release/import-mac-signing.sh
-          scripts/build-mac-dmg.sh
-          DMG_PATH="$(find build -maxdepth 1 -name 'ReaMD-*-arm64.dmg' -print -quit)"
-          ./scripts/release/notarize-mac-dmg.sh "$DMG_PATH"
-          mkdir -p build/sparkle-feed
-          cp "$DMG_PATH" build/sparkle-feed/
-          GENERATE_APPCAST_PATH="$(find native/macos/.build -path '*/bin/generate_appcast' -type f -print -quit)"
-          test -n "$GENERATE_APPCAST_PATH"
-          export GENERATE_APPCAST_PATH
-          VERSION="$(source scripts/release/read-version.sh && printf '%s' "$MARKETING_VERSION")"
-          ./scripts/release/generate-mac-appcast.sh build/sparkle-feed "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/"
-          test -f build/sparkle-feed/appcast.xml
+          if [[ -n "$MACOS_DEVELOPER_ID_P12_BASE64" && -n "$MACOS_CERTIFICATE_PASSWORD" && -n "$MACOS_DEVELOPER_ID_NAME" ]]; then
+            source scripts/release/import-mac-signing.sh
+            scripts/build-mac-dmg.sh
+            DMG_PATH="$(find build -maxdepth 1 -name 'ReaMD-*-arm64.dmg' -print -quit)"
+            if [[ -n "$NOTARY_APPLE_ID" && -n "$NOTARY_TEAM_ID" && -n "$NOTARY_APP_PASSWORD" ]]; then
+              ./scripts/release/notarize-mac-dmg.sh "$DMG_PATH"
+              echo 'macOS DMG is Developer ID signed and notarized.'
+            else
+              echo 'Developer ID configured but notary credentials missing; DMG is signed but not notarized.' >&2
+            fi
+          else
+            scripts/build-mac-dmg.sh
+            echo 'No Developer ID configured; DMG uses ad-hoc signing and macOS shows a Gatekeeper prompt on first open.' >&2
+          fi
       - uses: actions/upload-artifact@v5
         with:
           name: release-macos
-          path: |
-            build/ReaMD-*.dmg
-            build/sparkle-feed/appcast.xml
+          path: build/ReaMD-*.dmg
           if-no-files-found: error
 
   build-windows:
@@ -128,7 +125,6 @@ jobs:
             build/release/**/*.nupkg
             build/release/**/*.json
             build/release/**/*.sig
-            build/release/**/*.xml
             build/release/SHA256SUMS.txt
           body: |
             Draft release prepared for isolated update validation.
@@ -138,3 +134,7 @@ jobs:
 
             Native read-only Markdown reader for macOS Apple Silicon and Windows x64.
             macOS requires macOS 13+. Windows requires Microsoft Edge WebView2 Runtime.
+
+            In-app updates are available on Windows only. macOS builds are distributed
+            as DMG; when no Developer ID is configured the DMG is ad-hoc signed and
+            macOS shows a Gatekeeper prompt on first open (right-click the app, then Open).
