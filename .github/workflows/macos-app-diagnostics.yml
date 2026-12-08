@@ -31,11 +31,16 @@ jobs:
           pkill -x MarkdownReader || true
           sleep 2
           test -z "$(pgrep -x MarkdownReader || true)"
+          { echo '#baseline'; ps -axo pid,args | awk '/[W]ebContent\.xpc/ {print $1}'; } > build/webcontent-baseline.txt
           build/ReaMD.app/Contents/MacOS/MarkdownReader > build/app-output.log 2>&1 &
           echo $! > build/app.pid
           sleep 10
           test "$(pgrep -x MarkdownReader | wc -l | tr -d ' ')" = "1"
           ps -axo pid,ppid,rss,comm | awk '/MarkdownReader|com.apple.WebKit.WebContent|com.apple.WebKit.Networking|com.apple.WebKit.GPU/ && !/awk/ {print}' > build/memory-startup.txt
+          { echo '#baseline'; ps -axo pid,args | awk '/[W]ebContent\.xpc/ {print $1}'; } > build/webcontent-running.txt
+          awk 'FNR==NR {seen[$1]=1; next} !($1 in seen)' build/webcontent-baseline.txt build/webcontent-running.txt > build/webcontent-pid.txt
+          echo "WebContent PIDs owned by this launch: $(tr '\n' ' ' < build/webcontent-pid.txt)"
+          test -s build/webcontent-pid.txt
           test -s build/ReaMD.app/Contents/Resources/MDReader.icns
           test -d build/ReaMD.app/Contents/Frameworks/Sparkle.framework
           otool -L build/ReaMD.app/Contents/MacOS/MarkdownReader | grep -F '@rpath/Sparkle.framework'
@@ -208,9 +213,22 @@ jobs:
 
       - name: Verify WebContent recovery and resource release
         run: |
-          WEB_CONTENT_PID=$(pgrep -n -f 'com.apple.WebKit.WebContent')
-          kill -9 "$WEB_CONTENT_PID"
-          sleep 8
+          WEB_CONTENT_PIDS="$(tr '\n' ' ' < build/webcontent-pid.txt)"
+          echo "Killing WebContent PID(s) owned by this app instance: $WEB_CONTENT_PIDS"
+          ps -axo pid,ppid,lstart,args | awk '/[W]ebContent\.xpc/ {print}' > build/webcontent-before-kill.txt
+          cat build/webcontent-before-kill.txt
+          for WEB_CONTENT_PID in $WEB_CONTENT_PIDS; do
+            if ! ps -p "$WEB_CONTENT_PID" -o args= | grep -qF 'com.apple.WebKit.WebContent'; then
+              echo "WebContent PID $WEB_CONTENT_PID is no longer running; cannot test crash recovery" >&2
+              exit 1
+            fi
+          done
+          kill -9 $WEB_CONTENT_PIDS
+          for _ in $(seq 1 20); do
+            grep -qF 'Markdown Reader WebContent process terminated' build/app-output.log && break
+            sleep 1
+          done
+          grep -F 'Markdown Reader WebContent process terminated' build/app-output.log
           grep -F 'Markdown Reader restoring documents: 2' build/app-output.log
           test "$(grep -c 'Markdown Reader web application ready' build/app-output.log)" -ge 2
           read X Y <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get position of window 1' | tr -d '{},')"
@@ -274,6 +292,13 @@ jobs:
             codesign -d --entitlements :- build/ReaMD.app || true
             echo '== Memory (RSS KB) =='
             ps -axo pid,ppid,rss,comm | awk '/MarkdownReader|com.apple.WebKit.WebContent|com.apple.WebKit.Networking|com.apple.WebKit.GPU/ && !/awk/ {print}' || true
+            echo '== WebContent processes =='
+            ps -axo pid,ppid,lstart,args | awk '/[W]ebContent\.xpc/ {print}' || true
+            echo '== WebContent ownership files =='
+            for f in build/webcontent-baseline.txt build/webcontent-running.txt build/webcontent-pid.txt build/webcontent-before-kill.txt; do
+              echo "-- $f"
+              cat "$f" 2>/dev/null || true
+            done
             echo '== System log =='
             log show --last 3m --predicate 'process == "MarkdownReader" OR process == "com.apple.WebKit.WebContent" OR process == "com.apple.WebKit.Networking"' --style compact || true
           } > build/diagnostics.txt
@@ -291,6 +316,10 @@ jobs:
             build/oversize-output.log
             build/ready-timeout.log
             build/memory-startup.txt
+            build/webcontent-baseline.txt
+            build/webcontent-running.txt
+            build/webcontent-pid.txt
+            build/webcontent-before-kill.txt
             build/md-reader-screen.png
             build/md-reader-empty.png
             build/md-reader-zoom.png
