@@ -46,6 +46,7 @@ jobs:
 
       - name: Trigger update and wait for replacement
         run: |
+          mkdir -p build/macos-update-artifacts
           osascript -e '
             tell application "ReaMD" to activate
             delay 2
@@ -54,41 +55,92 @@ jobs:
                 click menu item "检查更新…" of menu 1 of menu bar item "ReaMD" of menu bar 1
               end tell
             end tell
-          '
-          cat > build/click-sparkle-update.js <<'JAVASCRIPT'
-          const system = Application('System Events');
-          const processes = system.applicationProcesses.whose({visible: true})();
-          let clicked = false;
-          for (const process of processes) {
-            try {
-              for (const window of process.windows()) {
-                for (const button of window.buttons()) {
-                  const name = String(button.name() || '');
-                  if (/^(install|update|安装|更新)/i.test(name)) {
-                    button.click();
-                    clicked = true;
+          ' > build/macos-update-artifacts/menu-click.log 2>&1
+          cat build/macos-update-artifacts/menu-click.log
+          cat > build/sparkle-click.js <<'JAVASCRIPT'
+          const se = Application('System Events');
+          const wanted = /(install|update|upgrade|安装|更新|升级)/i;
+          const contextHint = /(sparkle|updater|installer|update|available|release|version|更新|升级)/i;
+          const hostHint = /^(markdownreader|readmd|reamd)$/i;
+          const candidates = [];
+          let target = null;
+
+          function scanProcess(proc, pname) {
+            let windowCount = 0;
+            try { windowCount = proc.windows.length; } catch (error) { return; }
+            for (let j = 0; j < windowCount; j++) {
+              const win = proc.windows[j];
+              let title = '';
+              try { title = String(win.name()); } catch (error) {}
+              const scan = (container, kind) => {
+                let buttonCount = 0;
+                try { buttonCount = container.buttons.length; } catch (error) { return; }
+                for (let k = 0; k < buttonCount; k++) {
+                  let label = '';
+                  try { label = String(container.buttons[k].name()); } catch (error) {}
+                  if (!label) continue;
+                  const candidate = {proc: pname, title: title, kind: kind, label: label, ref: container.buttons[k]};
+                  candidates.push(candidate);
+                  if (wanted.test(label)) {
+                    if (!target) target = candidate;
+                    if (contextHint.test(pname) || contextHint.test(title)) {
+                      target = candidate;
+                      return true;
+                    }
                   }
                 }
-              }
-            } catch (error) {}
+                return false;
+              };
+              if (scan(win, 'button')) return true;
+              try {
+                const sheet = win.sheets[0];
+                if (sheet && scan(sheet, 'sheet')) return true;
+              } catch (error) {}
+            }
+            return false;
           }
-          if (clicked) {
-            'clicked';
-          } else {
-            throw new Error('Sparkle update button was not found');
+
+          const procs = se.processes();
+          const ordered = [];
+          for (let i = 0; i < procs.length; i++) {
+            let pname = '';
+            try { pname = String(procs[i].name()); } catch (error) { continue; }
+            ordered.push({index: i, name: pname, host: hostHint.test(pname)});
           }
+          ordered.sort((a, b) => (b.host ? 1 : 0) - (a.host ? 1 : 0));
+          for (const entry of ordered) {
+            if (!entry.host) {
+              let visible = false;
+              try { visible = se.processes[entry.index].visible(); } catch (error) {}
+              if (!visible && !contextHint.test(entry.name)) continue;
+            }
+            if (scanProcess(se.processes[entry.index], entry.name) && target) break;
+          }
+          if (!target) {
+            const dump = candidates
+              .map(c => c.proc + '/' + c.title + '/' + c.kind + '=' + c.label)
+              .slice(0, 80)
+              .join(' ; ');
+            throw new Error('no-button scanned=' + candidates.length + ' :: ' + dump);
+          }
+          target.ref.click();
+          'clicked ' + target.proc + '/' + target.title + '/' + target.kind + '/' + target.label;
           JAVASCRIPT
           clicked=false
-          for attempt in {1..120}; do
-            if osascript -l JavaScript build/click-sparkle-update.js; then
+          for attempt in {1..60}; do
+            output="$(osascript -l JavaScript build/sparkle-click.js 2>&1 || true)"
+            printf -- '--- attempt %s ---\n%s\n' "$attempt" "$output" >> build/macos-update-artifacts/click-attempts.log
+            if [[ "$output" == clicked* ]]; then
               clicked=true
               break
             fi
             sleep 1
           done
           if [[ "$clicked" != "true" ]]; then
-            echo 'Sparkle update button was not found' >&2
-            exit 1
+            echo 'Sparkle button not matched; pressing Return to activate the default button' >&2
+            osascript -e 'tell application "ReaMD" to activate' || true
+            sleep 1
+            osascript -e 'tell application "System Events" to key code 36' >> build/macos-update-artifacts/click-attempts.log 2>&1 || true
           fi
           for i in {1..90}; do
             version="$(plutil -extract CFBundleShortVersionString raw "$HOME/Applications/ReaMD.app/Contents/Info.plist" 2>/dev/null || true)"
@@ -99,6 +151,7 @@ jobs:
           done
           echo "macOS update did not complete; last version: $version" >&2
           cat build/macos-update-http.log >&2 || true
+          tail -n 30 build/macos-update-artifacts/click-attempts.log >&2 || true
           exit 1
 
       - name: Collect logs
@@ -108,6 +161,11 @@ jobs:
           cp build/macos-update-http.log build/macos-update-artifacts/ 2>/dev/null || true
           pgrep -fl MarkdownReader > build/macos-update-artifacts/processes.log 2>/dev/null || true
           pgrep -fl Updater > build/macos-update-artifacts/updater.log 2>/dev/null || true
+          log show --last 5m --style compact \
+            --predicate 'subsystem BEGINSWITH "org.sparkle-project" OR process == "MarkdownReader" OR process == "installtool" OR eventMessage CONTAINS "Sparkle"' \
+            > build/macos-update-artifacts/sparkle.log 2>/dev/null || true
+          plutil -extract SUFeedURL raw "$HOME/Applications/ReaMD.app/Contents/Info.plist" > build/macos-update-artifacts/feed-url.log 2>&1 || true
+          plutil -extract SUPublicEDKey raw "$HOME/Applications/ReaMD.app/Contents/Info.plist" >> build/macos-update-artifacts/feed-url.log 2>&1 || true
           screencapture -x build/macos-update-artifacts/screen.png || true
 
       - name: Stop update server
