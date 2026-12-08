@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - uses: actions/checkout@v5
       - name: Validate draft assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,8 +36,15 @@ jobs:
       - name: Publish draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          gh release edit "${{ inputs.tag }}" --repo "$GITHUB_REPOSITORY" --draft=false
+          current_body="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+          changelog="$(printf '%s\n' "$current_body" | awk '/^## What/{found=1} found{print}')"
+          cp .github/release-notes-intro.md release-notes.md
+          if [[ -n "$changelog" ]]; then
+            printf '\n%s\n' "$changelog" >> release-notes.md
+          fi
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --notes-file release-notes.md
       - name: Verify stable update assets are public
         env:
           GH_TOKEN: ${{ github.token }}

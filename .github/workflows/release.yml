@@ -127,14 +127,5 @@ jobs:
             build/release/**/*.sig
             build/release/SHA256SUMS.txt
           body: |
-            Draft release prepared for isolated update validation.
-
-            This release is not a stable update source until all upgrade, signature,
-            corruption, portable-mode, macOS, and Windows acceptance checks pass.
-
-            Native read-only Markdown reader for macOS Apple Silicon and Windows x64.
-            macOS requires macOS 13+. Windows requires Microsoft Edge WebView2 Runtime.
-
-            In-app updates are available on Windows only. macOS builds are distributed
-            as DMG; when no Developer ID is configured the DMG is ad-hoc signed and
-            macOS shows a Gatekeeper prompt on first open (right-click the app, then Open).
+            Internal draft prepared by CI. Assets are validated before this release is
+            published; the public release notes are written by the publish workflow.
