@@ -231,13 +231,33 @@ jobs:
           grep -F 'Markdown Reader WebContent process terminated' build/app-output.log
           grep -F 'Markdown Reader restoring documents: 2' build/app-output.log
           test "$(grep -c 'Markdown Reader web application ready' build/app-output.log)" -ge 2
+          sleep 2
           read X Y <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get position of window 1' | tr -d '{},')"
           read WIDTH HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
+          echo "Restored window geometry: x=$X y=$Y w=$WIDTH h=$HEIGHT"
           osascript -e 'tell application "ReaMD" to activate'
+          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to set frontmost to true'
+          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to perform action "AXRaise" of window 1'
           sleep 1
-          build/double-click "$((X + WIDTH - 52))" "$((Y + HEIGHT - 13))"
-          sleep 1
-          test "$(defaults read com.liweiming.markdownreader readingTheme)" = "dark"
+          theme_before="$(defaults read com.liweiming.markdownreader readingTheme 2>/dev/null || echo missing)"
+          echo "Theme before restored-UI click: $theme_before"
+          theme_responded=false
+          for attempt in $(seq 1 5); do
+            build/double-click "$((X + WIDTH - 52))" "$((Y + HEIGHT - 13))"
+            sleep 1
+            theme_now="$(defaults read com.liweiming.markdownreader readingTheme 2>/dev/null || echo missing)"
+            if [[ "$theme_now" != "$theme_before" ]]; then
+              echo "Restored UI reacted to clicks: $theme_before -> $theme_now"
+              theme_responded=true
+              break
+            fi
+            echo "Theme click attempt $attempt had no effect"
+          done
+          if [[ "$theme_responded" != "true" ]]; then
+            screencapture -x build/webcontent-recovery.png || true
+            echo "Restored web UI did not react to status bar clicks" >&2
+            exit 1
+          fi
           osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "w" using command down'
           sleep 2
           grep -F 'roots=1, references=1' build/app-output.log

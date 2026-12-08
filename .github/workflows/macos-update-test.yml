@@ -40,6 +40,9 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint "$PWD/build/old-mount" build/ReaMD-update-old.dmg
           cp -R "$PWD/build/old-mount/ReaMD.app" "$HOME/Applications/ReaMD.app"
           hdiutil detach "$PWD/build/old-mount"
+          xattr -dr com.apple.quarantine "$HOME/Applications/ReaMD.app" || true
+          mkdir -p build/macos-update-artifacts
+          xattr "$HOME/Applications/ReaMD.app" > build/macos-update-artifacts/xattr.log 2>&1 || true
           plutil -extract CFBundleShortVersionString raw "$HOME/Applications/ReaMD.app/Contents/Info.plist" | grep -Fx '0.2.4'
           open "$HOME/Applications/ReaMD.app"
           sleep 10
@@ -60,12 +63,24 @@ jobs:
           cat > build/sparkle-click.js <<'JAVASCRIPT'
           const se = Application('System Events');
           const wanted = /(install|update|upgrade|安装|更新|升级)/i;
-          const permission = /^(yes|allow|ok|好|好的|允许)$/i;
-          const contextHint = /(sparkle|updater|installer|update|available|release|version|permission|授权|更新)/i;
+          const ack = /^(yes|allow|ok|好|好的|允许)$/i;
+          const contextHint = /(sparkle|updater|installer|update|available|release|version|permission|授权|更新|升级|签名|错误)/i;
           const hostHint = /^(markdownreader|readmd|reamd)$/i;
           const candidates = [];
+          const windowNotes = [];
           let target = null;
           let permissionTarget = null;
+
+          function textOf(container) {
+            const texts = [];
+            try {
+              const count = container.staticTexts.length;
+              for (let k = 0; k < count && k < 8; k++) {
+                try { texts.push(String(container.staticTexts[k].name())); } catch (error) {}
+              }
+            } catch (error) {}
+            return texts.join(' ~ ').slice(0, 200);
+          }
 
           function scanProcess(proc, pname) {
             let windowCount = 0;
@@ -74,6 +89,13 @@ jobs:
               const win = proc.windows[j];
               let title = '';
               try { title = String(win.name()); } catch (error) {}
+              let subrole = '';
+              try { subrole = String(win.subrole()); } catch (error) {}
+              let texts = '';
+              try { texts = textOf(win); } catch (error) {}
+              windowNotes.push(pname + '|' + title + '|' + subrole + '|' + texts);
+              const alertish = /dialog|sheet|window/i.test(subrole) || title !== '';
+              const updateContext = contextHint.test(pname) || contextHint.test(title) || contextHint.test(texts);
               const scan = (container, kind) => {
                 let buttonCount = 0;
                 try { buttonCount = container.buttons.length; } catch (error) { return; }
@@ -81,15 +103,15 @@ jobs:
                   let label = '';
                   try { label = String(container.buttons[k].name()); } catch (error) {}
                   if (!label) continue;
-                  const candidate = {proc: pname, title: title, kind: kind, label: label, ref: container.buttons[k]};
+                  const candidate = {proc: pname, title: title, subrole: subrole, texts: texts, kind: kind, label: label, ref: container.buttons[k]};
                   candidates.push(candidate);
                   if (wanted.test(label)) {
                     if (!target) target = candidate;
-                    if (contextHint.test(pname) || contextHint.test(title)) {
+                    if (updateContext) {
                       target = candidate;
                       return true;
                     }
-                  } else if (!permissionTarget && permission.test(label) && (contextHint.test(pname) || contextHint.test(title))) {
+                  } else if (!permissionTarget && ack.test(label) && alertish && updateContext) {
                     permissionTarget = candidate;
                   }
                 }
@@ -123,13 +145,14 @@ jobs:
           if (!target) {
             if (permissionTarget) {
               permissionTarget.ref.click();
-              'dismissed-permission ' + permissionTarget.proc + '/' + permissionTarget.title + '/' + permissionTarget.label;
+              'dismissed-permission ' + permissionTarget.proc + '/' + permissionTarget.title + '/' + permissionTarget.label + ' :: ' + permissionTarget.texts;
             } else {
               const dump = candidates
                 .map(c => c.proc + '/' + c.title + '/' + c.kind + '=' + c.label)
-                .slice(0, 80)
+                .slice(0, 40)
                 .join(' ; ');
-              throw new Error('no-button scanned=' + candidates.length + ' :: ' + dump);
+              const wins = windowNotes.slice(0, 25).join(' || ');
+              throw new Error('no-button scanned=' + candidates.length + ' :: buttons: ' + dump + ' :: windows: ' + wins);
             }
           } else {
             target.ref.click();
@@ -177,10 +200,12 @@ jobs:
           pgrep -fl MarkdownReader > build/macos-update-artifacts/processes.log 2>/dev/null || true
           pgrep -fl Updater > build/macos-update-artifacts/updater.log 2>/dev/null || true
           log show --last 5m --style compact \
-            --predicate 'subsystem BEGINSWITH "org.sparkle-project" OR process == "MarkdownReader" OR process == "installtool" OR eventMessage CONTAINS "Sparkle"' \
+            --predicate 'subsystem BEGINSWITH "org.sparkle-project" OR subsystem BEGINSWITH "com.apple.Sparkle" OR process == "MarkdownReader" OR process == "installtool" OR eventMessage CONTAINS[c] "sparkle" OR eventMessage CONTAINS[c] "appcast" OR senderImagePath CONTAINS[c] "Sparkle"' \
             > build/macos-update-artifacts/sparkle.log 2>/dev/null || true
           plutil -extract SUFeedURL raw "$HOME/Applications/ReaMD.app/Contents/Info.plist" > build/macos-update-artifacts/feed-url.log 2>&1 || true
           plutil -extract SUPublicEDKey raw "$HOME/Applications/ReaMD.app/Contents/Info.plist" >> build/macos-update-artifacts/feed-url.log 2>&1 || true
+          ps -o args= -p "$(pgrep -x MarkdownReader | head -n 1)" > build/macos-update-artifacts/app-path.log 2>&1 || true
+          defaults read com.liweiming.markdownreader > build/macos-update-artifacts/defaults.log 2>&1 || true
           screencapture -x build/macos-update-artifacts/screen.png || true
 
       - name: Stop update server
