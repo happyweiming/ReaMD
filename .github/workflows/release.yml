@@ -35,7 +35,7 @@ jobs:
           GENERATE_APPCAST_PATH="$(find native/macos/.build -path '*/bin/generate_appcast' -type f -print -quit)"
           test -n "$GENERATE_APPCAST_PATH"
           export GENERATE_APPCAST_PATH
-          VERSION="$(sed -n 's/.*"marketingVersion": "\([^"]*\)".*/\1/p' config/version.json | head -n 1)"
+          VERSION="$(source scripts/release/read-version.sh && printf '%s' "$MARKETING_VERSION")"
           ./scripts/release/generate-mac-appcast.sh build/sparkle-feed "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/"
           test -f build/sparkle-feed/appcast.xml
       - uses: actions/upload-artifact@v5

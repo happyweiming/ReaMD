@@ -18,6 +18,8 @@
 ### Fixed
 
 - macOS release builds no longer silently fall back to ad-hoc signing when production credentials are required.
+- macOS build scripts honour `VERSION`, `BUILD_NUMBER` and the other `config/version.json` fields when they are supplied as environment overrides, instead of silently re-reading the file and collapsing separately versioned test builds to the same bundle version.
+- `version_value` tolerates optional whitespace after JSON colons, and `release.yml` reads the marketing version through the shared script.
 - Windows update cancellation no longer disposes a CancellationTokenSource while operations may still run.
 - Windows release workflow now accepts the actual Velopack Setup filename instead of an incorrect fixed prefix.
 

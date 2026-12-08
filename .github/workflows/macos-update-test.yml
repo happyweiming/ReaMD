@@ -18,9 +18,27 @@ jobs:
           SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_TEST_PRIVATE_KEY }}
         run: |
           chmod +x scripts/*.sh scripts/release/*.sh
+          assert_dmg_version() {
+            local dmg="$1" want_short="$2" want_build="$3"
+            local mount="$PWD/build/assert-mount"
+            rm -rf "$mount"
+            mkdir -p "$mount"
+            hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg" > /dev/null
+            local short_version build_version
+            short_version="$(plutil -extract CFBundleShortVersionString raw "$mount/ReaMD.app/Contents/Info.plist")"
+            build_version="$(plutil -extract CFBundleVersion raw "$mount/ReaMD.app/Contents/Info.plist")"
+            hdiutil detach "$mount" > /dev/null
+            echo "$dmg -> CFBundleShortVersionString=$short_version CFBundleVersion=$build_version"
+            if [[ "$short_version" != "$want_short" || "$build_version" != "$want_build" ]]; then
+              echo "DMG version mismatch: expected $want_short/$want_build" >&2
+              exit 1
+            fi
+          }
           VERSION=0.2.4 BUILD_NUMBER=2 REAMD_SPARKLE_FEED_URL=http://127.0.0.1:8765/appcast.xml scripts/build-mac-dmg.sh
           cp build/ReaMD-0.2.4-arm64.dmg build/ReaMD-update-old.dmg
+          assert_dmg_version build/ReaMD-update-old.dmg 0.2.4 2
           VERSION=0.2.5 BUILD_NUMBER=3 REAMD_SPARKLE_FEED_URL=http://127.0.0.1:8765/appcast.xml scripts/build-mac-dmg.sh
+          assert_dmg_version build/ReaMD-0.2.5-arm64.dmg 0.2.5 3
           mkdir -p build/sparkle-feed
           cp build/ReaMD-0.2.5-arm64.dmg build/sparkle-feed/
           export SPARKLE_ARTIFACT_DIR="$PWD/native/macos/.build"

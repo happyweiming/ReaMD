@@ -3,9 +3,11 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG="${CONFIG:-release}"
+if [[ -n "${VERSION:-}" && -z "${MARKETING_VERSION:-}" ]]; then
+  MARKETING_VERSION="$VERSION"
+fi
 source "$ROOT/scripts/release/read-version.sh"
 VERSION="${VERSION:-$MARKETING_VERSION}"
-BUILD_NUMBER="${BUILD_NUMBER:-$BUILD_NUMBER}"
 
 if [[ "$CONFIG" != "debug" && "$CONFIG" != "release" ]]; then
   echo "CONFIG 必须是 debug 或 release" >&2
