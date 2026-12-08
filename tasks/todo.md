@@ -423,14 +423,14 @@
 **Description:** 为 SwiftPM/AppKit 应用接入 Sparkle 2.10.1、标准更新菜单和沙盒 XPC 要求。
 
 **Acceptance criteria:**
-- [ ] `Sparkle.framework` 被嵌入 `Contents/Frameworks` 且 rpath 指向 loader 相对目录。
-- [ ] XPC、Autoupdate、Updater、framework、外层 App 分别签名。
-- [ ] Info.plist 注入 SUFeedURL、SUPublicEDKey 和沙盒/签名 feed 设置。
+- [x] `Sparkle.framework` 被嵌入 `Contents/Frameworks` 且 rpath 指向 loader 相对目录。
+- [x] XPC、Autoupdate、Updater、framework、外层 App 分别签名。（CI 以 ad-hoc 身份验证签名顺序，Developer ID 下需复验）
+- [x] Info.plist 注入 SUFeedURL、SUPublicEDKey 和沙盒/签名 feed 设置。
 - [ ] 只读 DMG/App Translocation 有明确提示，现有阅读回归无变化。
 
 **Verification:**
-- [ ] macOS 完整诊断通过，应用启动后 framework 可加载。
-- [ ] codesign 与 entitlements 检查通过。
+- [x] macOS 完整诊断通过，应用启动后 framework 可加载。
+- [x] codesign 与 entitlements 检查通过。
 - [ ] 隔离 appcast 完成旧版到新版。
 
 **Dependencies:** Task 21
@@ -444,13 +444,13 @@
 **Description:** 双平台构建产物统一进入一个 Draft Release，隔离测试通过后才公开稳定更新源。
 
 **Acceptance criteria:**
-- [ ] vpk 显式使用 stable 通道，生产不调用 `vpk upload --publish`。
+- [x] vpk 显式使用 stable 通道，生产不调用 `vpk upload --publish`。
 - [ ] 唯一汇总 Job 创建 Draft，所有资产 SHA-256 一致。
-- [ ] appcast、Windows manifest 和 sig 使用锁定版本的 Sparkle/NSec/OpenSSL 工具生成并验证。
+- [x] appcast、Windows manifest 和 sig 使用锁定版本的 Sparkle/NSec/OpenSSL 工具生成并验证。（反向篡改用例仍未覆盖，见 U-06）
 - [ ] 私钥仅来自 CI Secret，日志无密钥值。
 
 **Verification:**
-- [ ] YAML 语法检查。
+- [x] YAML 语法检查。
 - [ ] update-test workflow 从测试公钥构建并完成升级。
 - [ ] production release workflow 默认停在审批门槛。
 
@@ -467,7 +467,7 @@
 **Acceptance criteria:**
 - [ ] macOS/Windows 均从 0.2.4 成功升级到 0.2.5 并显示正确版本。
 - [ ] 错误签名、篡改清单、损坏包、断网、取消和便携模式均安全失败。
-- [ ] 现有文件、目录、搜索、Mermaid、复制、刷新和窗口交互回归通过。
+- [x] 现有文件、目录、搜索、Mermaid、复制、刷新和窗口交互回归通过。
 - [ ] Release 附件与 SHA256SUMS 下载验证通过。
 
 **Verification:**
@@ -519,7 +519,7 @@
 **Description:** 使用修正后的密钥配置和通用 GUI 定位完成 macOS 0.2.4 → 0.2.5 真实升级。
 
 **Acceptance criteria:**
-- [ ] appcast 生成和签名成功。
+- [x] appcast 生成和签名成功。（生成侧已验证，客户端验签待 UI E2E）
 - [ ] Sparkle UI 可找到并触发更新。
 - [ ] 应用安装目录版本最终变为 0.2.5。
 - [ ] Developer ID 签名和 stapled notarization 成功（需要用户提供证书 Secrets）。
@@ -527,3 +527,17 @@
 **Verification:** macOS update-test 和 tag prepare-release/publish E2E。
 
 **Dependencies:** Tasks 27–28
+
+## Task 30: 稳定 macOS 崩溃恢复与更新 E2E 定位
+
+**Description:** 修正诊断工作流误杀其它实例 WebContent 的问题，补齐依赖锁文件，并让更新 E2E 自带可访问性转储。
+
+**Acceptance criteria:**
+- [x] 诊断工作流以启动前后 WebContent PID 差集定位本应用实例的进程。
+- [x] 进程清单和 PID 差集文件进入诊断 artifact。
+- [x] `native/macos/Package.resolved` 提交并锁定 Sparkle 2.10.1 的 commit。
+- [ ] Sparkle 更新对话框按钮可被自动定位并点击。
+
+**Verification:** `diagnose-app` 的 “Verify WebContent recovery and resource release” 步骤通过；macOS `macos-update-test` 的 `click-attempts.log` 记录按钮清单。
+
+**Dependencies:** Tasks 24、27、29
