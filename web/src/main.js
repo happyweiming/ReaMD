@@ -1,7 +1,14 @@
 import { createDiagramDialog } from "./diagram-dialog.js";
 import { DocumentStore, readMarkdownFile } from "./documents.js";
 import { enhanceDocument } from "./enhancements.js";
-import { loadPreferences, savePreferences } from "./preferences.js";
+import {
+  SIDEBAR_WIDTH_DEFAULT,
+  SIDEBAR_WIDTH_MAX,
+  SIDEBAR_WIDTH_MIN,
+  clampSidebarWidth,
+  loadPreferences,
+  savePreferences,
+} from "./preferences.js";
 import { postNativeMessage } from "./native-bridge.js";
 import { createOutline, renderMarkdown } from "./renderer.js";
 import { samples } from "./samples.js";
@@ -34,6 +41,7 @@ const elements = {
   searchPrevious: document.querySelector("#search-previous"),
   searchSummary: document.querySelector("#search-summary"),
   sidebar: document.querySelector("#sidebar"),
+  sidebarResizer: document.querySelector("#sidebar-resizer"),
   sidebarToggle: document.querySelector("#sidebar-toggle"),
   tabList: document.querySelector("#tab-list"),
   themeButton: document.querySelector("#theme-button"),
@@ -47,6 +55,7 @@ let dragDepth = 0;
 let themeMode = preferences.theme;
 let readingFontSize = preferences.fontSize;
 let readingWidth = preferences.lineWidth;
+let sidebarWidth = preferences.sidebarWidth;
 let displayedHeadingId = null;
 let scrollSpyFrame = null;
 let searchTimer = null;
@@ -56,7 +65,13 @@ const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const mobileLayout = window.matchMedia("(max-width: 820px)");
 
 function persistReadingPreferences() {
-  savePreferences({ theme: themeMode, fontSize: readingFontSize, lineWidth: readingWidth });
+  savePreferences({ theme: themeMode, fontSize: readingFontSize, lineWidth: readingWidth, sidebarWidth });
+}
+
+function applySidebarWidth() {
+  document.documentElement.style.setProperty("--sidebar-width", `${sidebarWidth}px`);
+  elements.sidebarResizer.setAttribute("aria-valuenow", String(sidebarWidth));
+  elements.sidebarResizer.title = `目录宽度 ${sidebarWidth}px，拖动调整，双击恢复默认`;
 }
 
 function applyReadingPreferences(options = {}) {
@@ -559,6 +574,73 @@ elements.sidebarToggle.addEventListener("click", () => {
 });
 
 elements.readerScroll.addEventListener("click", closeMobileSidebar);
+let resizeStartX = 0;
+let resizeStartWidth = 0;
+
+function setSidebarWidth(value, { persist = true } = {}) {
+  const next = clampSidebarWidth(value);
+  if (next === sidebarWidth) {
+    return;
+  }
+  sidebarWidth = next;
+  applySidebarWidth();
+  if (persist) {
+    persistReadingPreferences();
+  }
+}
+
+elements.sidebarResizer.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0 || mobileLayout.matches) {
+    return;
+  }
+  resizeStartX = event.clientX;
+  resizeStartWidth = sidebarWidth;
+  elements.sidebarResizer.setPointerCapture(event.pointerId);
+  elements.sidebarResizer.classList.add("is-active");
+  elements.app.classList.add("is-resizing");
+  event.preventDefault();
+});
+
+elements.sidebarResizer.addEventListener("pointermove", (event) => {
+  if (!elements.sidebarResizer.hasPointerCapture(event.pointerId)) {
+    return;
+  }
+  setSidebarWidth(resizeStartWidth + (event.clientX - resizeStartX), { persist: false });
+});
+
+function endSidebarResize(event) {
+  if (!elements.sidebarResizer.hasPointerCapture(event.pointerId)) {
+    return;
+  }
+  elements.sidebarResizer.releasePointerCapture(event.pointerId);
+  elements.sidebarResizer.classList.remove("is-active");
+  elements.app.classList.remove("is-resizing");
+  persistReadingPreferences();
+}
+
+elements.sidebarResizer.addEventListener("pointerup", endSidebarResize);
+elements.sidebarResizer.addEventListener("pointercancel", endSidebarResize);
+
+elements.sidebarResizer.addEventListener("dblclick", () => {
+  setSidebarWidth(SIDEBAR_WIDTH_DEFAULT);
+});
+
+elements.sidebarResizer.addEventListener("keydown", (event) => {
+  const step = event.shiftKey ? 32 : 8;
+  if (event.key === "ArrowLeft") {
+    setSidebarWidth(sidebarWidth - step);
+  } else if (event.key === "ArrowRight") {
+    setSidebarWidth(sidebarWidth + step);
+  } else if (event.key === "Home") {
+    setSidebarWidth(SIDEBAR_WIDTH_MIN);
+  } else if (event.key === "End") {
+    setSidebarWidth(SIDEBAR_WIDTH_MAX);
+  } else {
+    return;
+  }
+  event.preventDefault();
+});
+
 
 elements.searchInput.addEventListener("input", () => {
   const tab = store.activeTab;
@@ -759,6 +841,7 @@ window.mdReaderCloseTab = () => {
   return store.tabs.length > 0;
 };
 
+applySidebarWidth();
 applyReadingPreferences({ rerender: false });
 applyTheme();
 elements.reloadButton.hidden = !window.mdReaderNative;

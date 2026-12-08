@@ -4,6 +4,9 @@
 
 ### Added
 
+- Resizable outline sidebar: drag the divider between the outline and the document (180-480px), double-click to reset to 232px, or focus the divider and use arrow keys (Shift for larger steps, Home/End for the limits). The width persists across launches on both platforms.
+- Refined scrollbars: 6px rounded thumbs on a transparent track for the outline, document, samples, tab strip, code blocks and diagram viewport, with per-theme colours.
+
 - Windows Velopack update flow with an independent Ed25519 update manifest and full-package SHA-256 verification.
 - Update progress dialog with non-repeatable check, download, verify, and install actions.
 - Draft-first release workflow plus an approval-gated publish workflow.

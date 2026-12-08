@@ -11,6 +11,8 @@
   --text-secondary: #56616e;
   --text-tertiary: #667382;
   --border-default: #dce3ea;
+  --scrollbar-thumb: rgba(32, 52, 72, 0.18);
+  --scrollbar-thumb-hover: rgba(32, 52, 72, 0.32);
   --border-strong: #c7d2de;
   --accent: #216ddb;
   --accent-soft: #e8f1fe;
@@ -61,6 +63,8 @@
   --text-secondary: #a7b0bc;
   --text-tertiary: #8f9aa8;
   --border-default: #343941;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.30);
   --border-strong: #414a57;
   --accent: #82b0ff;
   --accent-soft: #263a55;
@@ -89,6 +93,8 @@
   --text-secondary: #6b6255;
   --text-tertiary: #6f6658;
   --border-default: #ddd2bd;
+  --scrollbar-thumb: rgba(80, 66, 45, 0.20);
+  --scrollbar-thumb-hover: rgba(80, 66, 45, 0.34);
   --border-strong: #cdbda0;
   --accent: #8a5a24;
   --accent-soft: #f0dfbd;

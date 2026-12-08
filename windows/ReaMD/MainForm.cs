@@ -164,12 +164,13 @@ public sealed class MainForm : Form
         string theme = preferences.Theme;
         int fontSize = preferences.FontSize;
         string lineWidth = preferences.LineWidth;
+        int sidebarWidth = preferences.SidebarWidth;
         return $$"""
             window.mdReaderNative = {
               platform: 'Windows',
               generation: 1,
               suppressReady: false,
-              preferences: { theme: '{{theme}}', fontSize: {{fontSize}}, lineWidth: '{{lineWidth}}' }
+              preferences: { theme: '{{theme}}', fontSize: {{fontSize}}, lineWidth: '{{lineWidth}}', sidebarWidth: {{sidebarWidth}} }
             };
             document.documentElement.classList.add('md-native');
             """;
@@ -440,11 +441,15 @@ public sealed class MainForm : Form
 
     private void SavePreferences(JsonElement body)
     {
+        int sidebarWidth = body.TryGetProperty("sidebarWidth", out var widthElement) && widthElement.TryGetInt32(out int width)
+            ? width
+            : preferences.SidebarWidth;
         var next = new ReaderPreferences
         {
             Theme = body.GetProperty("theme").GetString() ?? "system",
             FontSize = body.GetProperty("fontSize").GetInt32(),
             LineWidth = body.GetProperty("lineWidth").GetString() ?? "comfortable",
+            SidebarWidth = sidebarWidth is >= 180 and <= 480 ? sidebarWidth : 232,
         };
         next.Save(preferencesPath);
     }

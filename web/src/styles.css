@@ -121,7 +121,6 @@ svg {
   min-width: 0;
   padding: 6px 8px 0;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .document-tab {
@@ -321,11 +320,45 @@ svg {
 }
 
 .sidebar {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border-default);
+}
+
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 5;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.sidebar-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 2px;
+  width: 2px;
+  height: 100%;
+  background: transparent;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.sidebar-resizer:hover::after,
+.sidebar-resizer.is-active::after,
+.sidebar-resizer:focus-visible::after {
+  background: var(--accent);
+}
+
+.app-shell.is-resizing {
+  cursor: col-resize;
+  user-select: none;
 }
 
 .outline-section {
@@ -951,6 +984,60 @@ svg {
   line-height: 1.5;
 }
 
+.outline,
+.reader-scroll,
+.sample-list,
+.tab-list,
+.markdown-body pre,
+.diagram-viewport {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.outline::-webkit-scrollbar,
+.reader-scroll::-webkit-scrollbar,
+.sample-list::-webkit-scrollbar,
+.tab-list::-webkit-scrollbar,
+.markdown-body pre::-webkit-scrollbar,
+.diagram-viewport::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.outline::-webkit-scrollbar-track,
+.reader-scroll::-webkit-scrollbar-track,
+.sample-list::-webkit-scrollbar-track,
+.tab-list::-webkit-scrollbar-track,
+.markdown-body pre::-webkit-scrollbar-track,
+.diagram-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.outline::-webkit-scrollbar-thumb,
+.reader-scroll::-webkit-scrollbar-thumb,
+.sample-list::-webkit-scrollbar-thumb,
+.tab-list::-webkit-scrollbar-thumb,
+.markdown-body pre::-webkit-scrollbar-thumb,
+.diagram-viewport::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
+}
+
+.outline::-webkit-scrollbar-thumb:hover,
+.reader-scroll::-webkit-scrollbar-thumb:hover,
+.sample-list::-webkit-scrollbar-thumb:hover,
+.tab-list::-webkit-scrollbar-thumb:hover,
+.markdown-body pre::-webkit-scrollbar-thumb:hover,
+.diagram-viewport::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+.outline::-webkit-scrollbar-corner,
+.reader-scroll::-webkit-scrollbar-corner,
+.diagram-viewport::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 @media (min-width: 821px) {
   .app-shell.sidebar-collapsed .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -980,6 +1067,10 @@ svg {
 
   .app-shell.sidebar-open .sidebar {
     transform: translateX(0);
+  }
+
+  .sidebar-resizer {
+    display: none;
   }
 
   .markdown-body {
