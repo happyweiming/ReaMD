@@ -97,16 +97,21 @@ ln -s /Applications "$DMG_ROOT/Applications"
 hdiutil create -volname "MD Reader" -srcfolder "$DMG_ROOT" -ov -format UDZO "$DMG_PATH"
 sleep 3
 verified=false
-for attempt in {1..5}; do
-  if hdiutil verify "$DMG_PATH"; then
-    verified=true
-    break
+for attempt in {1..6}; do
+  if [[ "$attempt" -gt 1 ]]; then
+    sync
   fi
-  echo "hdiutil verify failed; retry $attempt/5" >&2
-  sleep 5
+  if [[ "$attempt" -ge 3 ]]; then
+    hdiutil verify -verbose "$DMG_PATH" && verified=true && break
+  else
+    hdiutil verify "$DMG_PATH" && verified=true && break
+  fi
+  echo "hdiutil verify failed; retry $attempt/6" >&2
+  sleep $((attempt * 3))
 done
 if [[ "$verified" != "true" ]]; then
   echo "无法验证 DMG：$DMG_PATH" >&2
+  hdiutil info >&2 || true
   exit 1
 fi
 
