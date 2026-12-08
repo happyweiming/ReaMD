@@ -191,11 +191,25 @@ jobs:
           pbcopy </dev/null
           osascript -e 'tell application "ReaMD" to activate'
           sleep 1
-          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "a" using command down'
-          sleep 1
+          copied=false
+          for attempt in $(seq 1 5); do
+            osascript -e 'tell application "System Events" to tell process "MarkdownReader" to set frontmost to true'
+            osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "a" using command down'
+            sleep 1
+            osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "c" using command down'
+            sleep 1
+            if pbpaste | grep -qF '原生文件验收' && pbpaste | grep -qF '相对路径图片'; then
+              copied=true
+              break
+            fi
+            echo "Selection/copy attempt $attempt did not yield the document text"
+          done
           screencapture -x build/md-reader-selection.png
-          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "c" using command down'
-          sleep 1
+          if [[ "$copied" != "true" ]]; then
+            echo 'Clipboard does not contain the selected document text' >&2
+            pbpaste | head -c 400 >&2 || true
+            exit 1
+          fi
           pbpaste | grep -F '原生文件验收'
           pbpaste | grep -F '相对路径图片'
 
