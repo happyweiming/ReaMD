@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased 0.2.4
+
+### Added
+
+- macOS Sparkle 2 update integration with signed appcasts and sandboxed installer support.
+- Windows Velopack update flow with an independent Ed25519 update manifest and full-package SHA-256 verification.
+- Update progress dialog with non-repeatable check, download, verify, and install actions.
+- Draft-first release workflow plus an approval-gated publish workflow.
+
+### Changed
+
+- Release marketing version and macOS build number now come from `config/version.json`.
+- Windows Setup is the update-enabled installer; the ZIP remains portable and does not support in-app updates.
+- GitHub Actions run for pushes and pull requests, with required Windows and macOS status checks on `main`.
+
+### Fixed
+
+- macOS release builds no longer silently fall back to ad-hoc signing when production credentials are required.
+- macOS build scripts honour `VERSION`, `BUILD_NUMBER` and the other `config/version.json` fields when they are supplied as environment overrides, instead of silently re-reading the file and collapsing separately versioned test builds to the same bundle version.
+- `version_value` tolerates optional whitespace after JSON colons, and `release.yml` reads the marketing version through the shared script.
+- Windows update cancellation no longer disposes a CancellationTokenSource while operations may still run.
+- Windows release workflow now accepts the actual Velopack Setup filename instead of an incorrect fixed prefix.
+
+### Verification
+
+- Windows update unit tests and GUI smoke test pass.
+- Windows E2E verifies `0.2.4 Setup → download 0.2.5 → independent manifest verification → SHA-256 verification → Update.exe apply → installed version 0.2.5` (runs `47944643095`, `47952219360`).
+- macOS framework embedding, launch, and the full existing application regression pass (run `47956620183`), including WebContent crash recovery asserted by polling the app log.
+- macOS update E2E verifies `0.2.4/2 → check for updates → signed appcast → click Install → download ReaMD-0.2.5-arm64.dmg → installed version 0.2.5/3` (run `47964872215`); the workflow mounts each DMG and asserts both bundle version fields before generating the appcast.
+- Notarized release validation remains pending until Apple Developer ID credentials are configured.
+
 ## 0.2.3
 
 ### Added

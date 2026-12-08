@@ -92,6 +92,10 @@
 - [ ] Task 25: 改造 Draft-first 发布流水线与测试更新源
 - [ ] Task 26: 执行双平台真实升级和全量回归
 
+- [x] Task 27: 修正 Sparkle 原始 seed 密钥与发布产物校验
+- [x] Task 28: 开启 Secret Scanning、Dependabot 与主分支保护
+- [ ] Task 29: 完成 macOS 更新 E2E 和真实证书公证验收
+
 ### Checkpoint: Remote Update Foundation
 
 - [ ] Windows 单元测试证明有效签名/哈希通过，签名错误、字段篡改和哈希不一致全部失败

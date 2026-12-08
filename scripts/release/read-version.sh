@@ -12,9 +12,9 @@ fi
 version_value() {
   local key="$1"
   local value
-  value="$(sed -n "s/.*\"$key\": \"\([^\"]*\)\".*/\1/p" "$VERSION_FILE" | head -n 1)"
+  value="$(sed -n "s/.*\"$key\":[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$VERSION_FILE" | head -n 1)"
   if [[ -z "$value" ]]; then
-    value="$(sed -n "s/.*\"$key\": \([0-9][0-9]*\).*/\1/p" "$VERSION_FILE" | head -n 1)"
+    value="$(sed -n "s/.*\"$key\":[[:space:]]*\([0-9][0-9]*\).*/\1/p" "$VERSION_FILE" | head -n 1)"
   fi
   if [[ -z "$value" ]]; then
     echo "版本文件缺少字段：$key" >&2
@@ -23,9 +23,9 @@ version_value() {
   printf '%s\n' "$value"
 }
 
-MARKETING_VERSION="$(version_value marketingVersion)"
-BUILD_NUMBER="$(version_value buildNumber)"
-SPARKLE_FEED_URL="$(version_value sparkleFeedUrl)"
-WINDOWS_UPDATE_SOURCE="$(version_value windowsUpdateSource)"
+MARKETING_VERSION="${MARKETING_VERSION:-$(version_value marketingVersion)}"
+BUILD_NUMBER="${BUILD_NUMBER:-$(version_value buildNumber)}"
+SPARKLE_FEED_URL="${SPARKLE_FEED_URL:-$(version_value sparkleFeedUrl)}"
+WINDOWS_UPDATE_SOURCE="${WINDOWS_UPDATE_SOURCE:-$(version_value windowsUpdateSource)}"
 
 export MARKETING_VERSION BUILD_NUMBER SPARKLE_FEED_URL WINDOWS_UPDATE_SOURCE

@@ -2,6 +2,12 @@ name: Diagnose macOS app
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -25,11 +31,16 @@ jobs:
           pkill -x MarkdownReader || true
           sleep 2
           test -z "$(pgrep -x MarkdownReader || true)"
+          { echo '#baseline'; ps -axo pid,args | awk '/[W]ebContent\.xpc/ {print $1}'; } > build/webcontent-baseline.txt
           build/ReaMD.app/Contents/MacOS/MarkdownReader > build/app-output.log 2>&1 &
           echo $! > build/app.pid
           sleep 10
           test "$(pgrep -x MarkdownReader | wc -l | tr -d ' ')" = "1"
           ps -axo pid,ppid,rss,comm | awk '/MarkdownReader|com.apple.WebKit.WebContent|com.apple.WebKit.Networking|com.apple.WebKit.GPU/ && !/awk/ {print}' > build/memory-startup.txt
+          { echo '#baseline'; ps -axo pid,args | awk '/[W]ebContent\.xpc/ {print $1}'; } > build/webcontent-running.txt
+          awk 'FNR==NR {seen[$1]=1; next} !($1 in seen)' build/webcontent-baseline.txt build/webcontent-running.txt > build/webcontent-pid.txt
+          echo "WebContent PIDs owned by this launch: $(tr '\n' ' ' < build/webcontent-pid.txt)"
+          test -s build/webcontent-pid.txt
           test -s build/ReaMD.app/Contents/Resources/MDReader.icns
           test -d build/ReaMD.app/Contents/Frameworks/Sparkle.framework
           otool -L build/ReaMD.app/Contents/MacOS/MarkdownReader | grep -F '@rpath/Sparkle.framework'
@@ -202,24 +213,71 @@ jobs:
 
       - name: Verify WebContent recovery and resource release
         run: |
-          WEB_CONTENT_PID=$(pgrep -n -f 'com.apple.WebKit.WebContent')
-          kill -9 "$WEB_CONTENT_PID"
-          sleep 8
-          grep -F 'Markdown Reader restoring documents: 2' build/app-output.log
-          test "$(grep -c 'Markdown Reader web application ready' build/app-output.log)" -ge 2
-          read X Y <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get position of window 1' | tr -d '{},')"
-          read WIDTH HEIGHT <<< "$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get size of window 1' | tr -d '{},')"
+          ps -axo pid,args | awk '/[W]ebContent\.xpc/ {print $1}' | sort -u > build/webcontent-alive.txt
+          awk 'FNR==NR {seen[$1]=1; next} !($1 in seen)' build/webcontent-baseline.txt build/webcontent-alive.txt > build/webcontent-target.txt
+          WEB_CONTENT_PIDS="$(tr '\n' ' ' < build/webcontent-target.txt)"
+          echo "Live WebContent PID(s) owned by this app instance: $WEB_CONTENT_PIDS"
+          ps -axo pid,ppid,lstart,args | awk '/[W]ebContent\.xpc/ {print}' > build/webcontent-before-kill.txt
+          cat build/webcontent-before-kill.txt
+          if [[ -z "${WEB_CONTENT_PIDS// /}" ]]; then
+            echo "No live WebContent process was created after launch; the app may have already lost its web process" >&2
+            exit 1
+          fi
+          kill -9 $WEB_CONTENT_PIDS
+          wait_for_log() {
+            local pattern="$1" limit="${2:-30}"
+            for _ in $(seq 1 "$limit"); do
+              if grep -qF "$pattern" build/app-output.log; then return 0; fi
+              sleep 1
+            done
+            echo "Timed out waiting for log line: $pattern" >&2
+            tail -n 5 build/app-output.log >&2 || true
+            return 1
+          }
+          wait_for_log 'Markdown Reader WebContent process terminated'
+          wait_for_log 'Markdown Reader restoring documents: 2'
+          ready_count=0
+          for _ in $(seq 1 30); do
+            ready_count="$(grep -c 'Markdown Reader web application ready' build/app-output.log || true)"
+            if [[ "$ready_count" -ge 2 ]]; then break; fi
+            sleep 1
+          done
+          echo "Web application ready occurrences: $ready_count"
+          test "$ready_count" -ge 2
+          sleep 2
+          geometry="$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get {position, size} of window 1' | tr -d '{},')"
+          read X Y WIDTH HEIGHT <<< "$geometry"
+          echo "Restored window geometry: x=$X y=$Y w=$WIDTH h=$HEIGHT"
+          if [[ -z "$X" || -z "$WIDTH" ]]; then
+            echo 'Failed to read the restored window geometry' >&2
+            exit 1
+          fi
           osascript -e 'tell application "ReaMD" to activate'
+          osascript -e 'tell application "System Events" to tell process "MarkdownReader" to set frontmost to true'
           sleep 1
-          build/double-click "$((X + WIDTH - 52))" "$((Y + HEIGHT - 13))"
-          sleep 1
-          test "$(defaults read com.liweiming.markdownreader readingTheme)" = "dark"
+          theme_before="$(defaults read com.liweiming.markdownreader readingTheme 2>/dev/null || echo missing)"
+          echo "Theme before restored-UI click: $theme_before"
+          theme_responded=false
+          for attempt in $(seq 1 5); do
+            build/double-click "$((X + WIDTH - 52))" "$((Y + HEIGHT - 13))"
+            sleep 1
+            theme_now="$(defaults read com.liweiming.markdownreader readingTheme 2>/dev/null || echo missing)"
+            if [[ "$theme_now" != "$theme_before" ]]; then
+              echo "Restored UI reacted to clicks: $theme_before -> $theme_now"
+              theme_responded=true
+              break
+            fi
+            echo "Theme click attempt $attempt had no effect"
+          done
+          if [[ "$theme_responded" != "true" ]]; then
+            screencapture -x build/webcontent-recovery.png || true
+            echo "Restored web UI did not react to status bar clicks" >&2
+            exit 1
+          fi
           osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "w" using command down'
-          sleep 2
-          grep -F 'roots=1, references=1' build/app-output.log
+          wait_for_log 'roots=1, references=1'
           osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "w" using command down'
-          sleep 2
-          grep -F 'roots=0, references=0, scopes=0' build/app-output.log
+          wait_for_log 'roots=0, references=0, scopes=0'
 
       - name: Verify document size limit
         run: |
@@ -268,6 +326,13 @@ jobs:
             codesign -d --entitlements :- build/ReaMD.app || true
             echo '== Memory (RSS KB) =='
             ps -axo pid,ppid,rss,comm | awk '/MarkdownReader|com.apple.WebKit.WebContent|com.apple.WebKit.Networking|com.apple.WebKit.GPU/ && !/awk/ {print}' || true
+            echo '== WebContent processes =='
+            ps -axo pid,ppid,lstart,args | awk '/[W]ebContent\.xpc/ {print}' || true
+            echo '== WebContent ownership files =='
+            for f in build/webcontent-baseline.txt build/webcontent-running.txt build/webcontent-pid.txt build/webcontent-alive.txt build/webcontent-target.txt build/webcontent-before-kill.txt; do
+              echo "-- $f"
+              cat "$f" 2>/dev/null || true
+            done
             echo '== System log =='
             log show --last 3m --predicate 'process == "MarkdownReader" OR process == "com.apple.WebKit.WebContent" OR process == "com.apple.WebKit.Networking"' --style compact || true
           } > build/diagnostics.txt
@@ -285,6 +350,12 @@ jobs:
             build/oversize-output.log
             build/ready-timeout.log
             build/memory-startup.txt
+            build/webcontent-baseline.txt
+            build/webcontent-running.txt
+            build/webcontent-pid.txt
+            build/webcontent-alive.txt
+            build/webcontent-target.txt
+            build/webcontent-before-kill.txt
             build/md-reader-screen.png
             build/md-reader-empty.png
             build/md-reader-zoom.png

@@ -6,6 +6,7 @@ ReaMD is a lightweight, read-only Markdown reader for **macOS (Apple Silicon)** 
 
 - Read `.md` and `.markdown` files without modifying them
 - Multiple document tabs
+- In-app update support for signed future releases (Sparkle on macOS, Velopack on Windows)
 - Manual reload of the current file without resetting other tabs (`Cmd/Ctrl+R`)
 - Table of contents with scroll tracking
 - In-document keyword search
@@ -20,16 +21,18 @@ ReaMD is a lightweight, read-only Markdown reader for **macOS (Apple Silicon)** 
 
 Get the latest packages from [GitHub Releases](https://github.com/happyweiming/ReaMD/releases):
 
-- **macOS:** `ReaMD-<version>-arm64.dmg` — macOS 13 or later on Apple Silicon (M1/M2/M3/M4)
-- **Windows:** `ReaMD-windows-x64.zip` — Windows 10/11 x64
+- **macOS:** `ReaMD-<version>-arm64.dmg` — macOS 13 or later on Apple Silicon. Releases intended for public update use Developer ID signing and notarization.
+- **Windows:** `ReaMD-*-Setup.exe` is the update-enabled installer. `ReaMD-windows-x64.zip` is a portable option and does not provide in-app updates.
+
+The first release that contains the updater must be installed manually. Later releases can update from inside the application after the update manifests pass verification.
 
 ### macOS installation
 
-Open the DMG and drag `ReaMD.app` to Applications. The current builds are ad-hoc signed and not notarized, so macOS may require approval under **System Settings → Privacy & Security** or Control-click → Open.
+Open the DMG and drag `ReaMD.app` to Applications before enabling in-app updates. Releases prepared with Developer ID and notarization should install without the ad-hoc security warning. Older v0.2.3 builds are ad-hoc signed and may require Control-click → Open.
 
 ### Windows installation
 
-Extract the ZIP and run `ReaMD.exe`. The package includes .NET, but **Microsoft Edge WebView2 Runtime is required** and is normally already installed on Windows 10/11. If it is missing, install it from [Microsoft's official page](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
+Run `ReaMD-*-Setup.exe`; it installs per user under `%LocalAppData%` and enables in-app updates. The portable ZIP can be run directly, but choose **Check for updates** is unavailable there—download a new Setup when upgrading. The package includes .NET, but **Microsoft Edge WebView2 Runtime is required** and is normally already installed on Windows 10/11. If it is missing, install it from [Microsoft's official page](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
 
 ## Build
 
@@ -41,7 +44,16 @@ Requirements: Xcode or Command Line Tools with Swift.
 ./scripts/build-mac-dmg.sh
 ```
 
-The DMG is generated under `build/`.
+The DMG is generated under `build/`. Release version and build number are read from `config/version.json`; override them only for isolated update testing.
+
+For an updater-enabled production build, provide:
+
+```bash
+export REAMD_SPARKLE_PUBLIC_ED_KEY='<base64 raw ed25519 seed public key>'
+export REAMD_REQUIRE_SPARKLE_PUBLIC_ED_KEY=1
+```
+
+The corresponding Sparkle private key used by `generate_appcast` is the Base64-encoded raw 32-byte seed, not an OpenSSL PEM file.
 
 ### Windows
 
@@ -54,7 +66,9 @@ dotnet publish windows/ReaMD/ReaMD.csproj `
   --self-contained true `
   --output build/windows-x64 `
   -p:PublishSingleFile=true `
-  -p:IncludeNativeLibrariesForSelfExtract=true
+  -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:IncludeSourceRevisionInInformationalVersion=false `
+  -p:Version=0.2.4
 ```
 
 ## Limits and privacy
@@ -63,6 +77,10 @@ dotnet publish windows/ReaMD/ReaMD.csproj `
 - Mermaid support currently covers `flowchart` and `graph`.
 - A single-file selection grants access to that file. On macOS choose **Open Folder** when relative images need access to the containing folder; on Windows use **Ctrl+Shift+O** or drag the folder onto the window.
 - WebContent/process recovery restores open documents, not transient search terms or scroll positions.
+- v0.2.3 has no updater. The first updater-enabled release must be installed manually before later in-app updates are possible.
+- Windows Setup supports in-app updates; the portable ZIP does not.
+- macOS updates are enabled only for Developer ID-signed, notarized releases. Ad-hoc test builds are for diagnostics and CI only.
+- Windows packages use independent Ed25519 manifest signatures and full-package SHA-256 verification; Authenticode remains recommended to reduce SmartScreen prompts.
 - ReaMD does not upload documents. External HTTP/HTTPS links open only after confirmation.
 
 ## License

@@ -3,9 +3,11 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG="${CONFIG:-release}"
+if [[ -n "${VERSION:-}" && -z "${MARKETING_VERSION:-}" ]]; then
+  MARKETING_VERSION="$VERSION"
+fi
 source "$ROOT/scripts/release/read-version.sh"
 VERSION="${VERSION:-$MARKETING_VERSION}"
-BUILD_NUMBER="${BUILD_NUMBER:-$BUILD_NUMBER}"
 
 if [[ "$CONFIG" != "debug" && "$CONFIG" != "release" ]]; then
   echo "CONFIG 必须是 debug 或 release" >&2
@@ -59,6 +61,7 @@ else
   SIGN_IDENTITY="-"
 fi
 for target in \
+  "$SPARKLE_FRAMEWORK/Versions/B/XPCServices/Downloader.xpc" \
   "$SPARKLE_FRAMEWORK/Versions/B/XPCServices/Installer.xpc" \
   "$SPARKLE_FRAMEWORK/Versions/B/Autoupdate" \
   "$SPARKLE_FRAMEWORK/Versions/B/Updater.app" \
@@ -92,6 +95,24 @@ fi
 cp -R "$APP" "$DMG_ROOT/ReaMD.app"
 ln -s /Applications "$DMG_ROOT/Applications"
 hdiutil create -volname "MD Reader" -srcfolder "$DMG_ROOT" -ov -format UDZO "$DMG_PATH"
-hdiutil verify "$DMG_PATH"
+sleep 3
+verified=false
+for attempt in {1..6}; do
+  if [[ "$attempt" -gt 1 ]]; then
+    sync
+  fi
+  if [[ "$attempt" -ge 3 ]]; then
+    hdiutil verify -verbose "$DMG_PATH" && verified=true && break
+  else
+    hdiutil verify "$DMG_PATH" && verified=true && break
+  fi
+  echo "hdiutil verify failed; retry $attempt/6" >&2
+  sleep $((attempt * 3))
+done
+if [[ "$verified" != "true" ]]; then
+  echo "无法验证 DMG：$DMG_PATH" >&2
+  hdiutil info >&2 || true
+  exit 1
+fi
 
 echo "DMG 已生成：$DMG_PATH"
