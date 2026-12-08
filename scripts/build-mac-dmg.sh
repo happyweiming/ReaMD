@@ -92,6 +92,19 @@ fi
 cp -R "$APP" "$DMG_ROOT/ReaMD.app"
 ln -s /Applications "$DMG_ROOT/Applications"
 hdiutil create -volname "MD Reader" -srcfolder "$DMG_ROOT" -ov -format UDZO "$DMG_PATH"
-hdiutil verify "$DMG_PATH"
+sleep 3
+verified=false
+for attempt in {1..5}; do
+  if hdiutil verify "$DMG_PATH"; then
+    verified=true
+    break
+  fi
+  echo "hdiutil verify failed; retry $attempt/5" >&2
+  sleep 5
+done
+if [[ "$verified" != "true" ]]; then
+  echo "无法验证 DMG：$DMG_PATH" >&2
+  exit 1
+fi
 
 echo "DMG 已生成：$DMG_PATH"

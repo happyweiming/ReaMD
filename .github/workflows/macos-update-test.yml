@@ -55,27 +55,32 @@ jobs:
               end tell
             end tell
           '
+          cat > build/click-sparkle-update.js <<'JAVASCRIPT'
+          const system = Application('System Events');
+          const processes = system.applicationProcesses.whose({visible: true})();
+          let clicked = false;
+          for (const process of processes) {
+            try {
+              for (const window of process.windows()) {
+                for (const button of window.buttons()) {
+                  const name = String(button.name() || '');
+                  if (/^(install|update|安装|更新)/i.test(name)) {
+                    button.click();
+                    clicked = true;
+                  }
+                }
+              }
+            } catch (error) {}
+          }
+          if (clicked) {
+            'clicked';
+          } else {
+            throw new Error('Sparkle update button was not found');
+          }
+          JAVASCRIPT
           clicked=false
           for attempt in {1..120}; do
-            if osascript -l JavaScript <<'JAVASCRIPT'
-              const system = Application('System Events');
-              const processes = system.applicationProcesses.whose({visible: true})();
-              for (const process of processes) {
-                try {
-                  for (const window of process.windows()) {
-                    for (const button of window.buttons()) {
-                      const name = String(button.name() || '');
-                      if (/^(install|update|安装|更新)/i.test(name)) {
-                        button.click();
-                        return true;
-                      }
-                    }
-                  }
-                } catch (error) {}
-              }
-              return false;
-            JAVASCRIPT
-            then
+            if osascript -l JavaScript build/click-sparkle-update.js; then
               clicked=true
               break
             fi
