@@ -236,9 +236,9 @@ DMG 使用 ad-hoc 签名且未公证，因此首次打开可能出现安全提�
 | U-09 | 待配置证书 | Developer ID、Hardened Runtime 和公证脚本已实现，但未在真实证书环境跑通。 |
 | U-10 | Windows 通过 | Setup 按用户安装，便携 ZIP 隐藏更新入口。 |
 | U-11 | 通过 | Windows/macOS 既有阅读、搜索、Mermaid、复制、刷新和窗口回归通过。 |
-| U-12 | Windows CI 通过，macOS 待 M1 | Windows E2E 已用 `47944643095` 验证；macOS 仍需 M1 实机确认。 |
+| U-12 | Windows CI 通过，macOS 待验 | Windows E2E 以 `47944643095` 和 `47952219360`（含更新对话框取消生命周期修复）验证；macOS 仍需 M1 实机确认。 |
 
-当前可确认：Windows `0.2.4 → 0.2.5` 更新核心链路通过。当前不可声明 macOS 应用内更新完成，因为 appcast 签名密钥格式刚修正，macOS E2E 尚待新一轮执行。
+当前可确认：Windows `0.2.4 → 0.2.5` 更新核心链路在最新分支代码上通过（`47952219360`）。当前不可声明 macOS 应用内更新完成：Sparkle 能取回并验签 appcast，但自动确认对话框的按钮点击尚未定位成功，正在以可访问性转储排查。
 
 ## 当前明确不验收
 
