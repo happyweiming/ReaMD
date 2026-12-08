@@ -20,7 +20,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          release_json="$(gh release view "${{ inputs.tag }}" --json isDraft,name,assets)"
+          release_json="$(gh release view "${{ inputs.tag }}" --repo "$GITHUB_REPOSITORY" --json isDraft,name,assets)"
           printf '%s\n' "$release_json"
           printf '%s' "$release_json" | jq -e '.isDraft == true' >/dev/null
           printf '%s' "$release_json" | jq -e '
@@ -36,11 +36,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release edit "${{ inputs.tag }}" --draft=false
+          gh release edit "${{ inputs.tag }}" --repo "$GITHUB_REPOSITORY" --draft=false
       - name: Verify stable update assets are public
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          release_json="$(gh release view "${{ inputs.tag }}" --json isDraft,name,assets)"
+          release_json="$(gh release view "${{ inputs.tag }}" --repo "$GITHUB_REPOSITORY" --json isDraft,name,assets)"
           printf '%s\n' "$release_json"
           printf '%s' "$release_json" | jq -e '.isDraft == false' >/dev/null
