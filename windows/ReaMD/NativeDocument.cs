@@ -23,6 +23,7 @@ public sealed record ReaderPreferences
     public string Theme { get; init; } = "system";
     public int FontSize { get; init; } = 17;
     public string LineWidth { get; init; } = "comfortable";
+    public int SidebarWidth { get; init; } = 232;
 
     public static ReaderPreferences Load(string path)
     {
@@ -36,6 +37,7 @@ public sealed record ReaderPreferences
                 Theme = new[] { "system", "light", "dark", "sepia" }.Contains(preferences.Theme) ? preferences.Theme : "system",
                 FontSize = preferences.FontSize is >= 15 and <= 24 ? preferences.FontSize : 17,
                 LineWidth = preferences.LineWidth is "compact" ? "compact" : "comfortable",
+                SidebarWidth = preferences.SidebarWidth is >= 180 and <= 480 ? preferences.SidebarWidth : 232,
             };
         }
         catch (JsonException)

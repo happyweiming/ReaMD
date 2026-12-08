@@ -235,6 +235,9 @@ final class MainWindowController: NSWindowController {
             defaults.set(fontSize, forKey: "readingFontSize")
             defaults.set(lineWidth, forKey: "readingLineWidth")
             defaults.set(theme, forKey: "readingTheme")
+            if let sidebarWidth = body["sidebarWidth"] as? Int, (180...480).contains(sidebarWidth) {
+                defaults.set(sidebarWidth, forKey: "readingSidebarWidth")
+            }
         case "openFiles":
             openFiles(nil)
         case "documentChanged":
@@ -447,8 +450,12 @@ final class MainWindowController: NSWindowController {
         let lineWidth = storedWidth == "compact" ? "compact" : "comfortable"
         let storedTheme = defaults.string(forKey: "readingTheme") ?? "system"
         let theme = ["system", "light", "dark", "sepia"].contains(storedTheme) ? storedTheme : "system"
+        let storedSidebarWidth = defaults.object(forKey: "readingSidebarWidth") == nil
+            ? 232
+            : defaults.integer(forKey: "readingSidebarWidth")
+        let sidebarWidth = min(480, max(180, storedSidebarWidth))
         let suppressReady = ProcessInfo.processInfo.environment["MD_READER_SUPPRESS_READY"] == "1"
-        let source = "window.mdReaderNative = { platform: 'macOS', generation: \(loadGeneration), suppressReady: \(suppressReady), preferences: { theme: '\(theme)', fontSize: \(fontSize), lineWidth: '\(lineWidth)' } }; document.documentElement.classList.add('md-native');"
+        let source = "window.mdReaderNative = { platform: 'macOS', generation: \(loadGeneration), suppressReady: \(suppressReady), preferences: { theme: '\(theme)', fontSize: \(fontSize), lineWidth: '\(lineWidth)', sidebarWidth: \(sidebarWidth) } }; document.documentElement.classList.add('md-native');"
         return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 
