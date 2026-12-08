@@ -60,10 +60,12 @@ jobs:
           cat > build/sparkle-click.js <<'JAVASCRIPT'
           const se = Application('System Events');
           const wanted = /(install|update|upgrade|安装|更新|升级)/i;
-          const contextHint = /(sparkle|updater|installer|update|available|release|version|更新|升级)/i;
+          const permission = /^(yes|allow|ok|好|好的|允许)$/i;
+          const contextHint = /(sparkle|updater|installer|update|available|release|version|permission|授权|更新)/i;
           const hostHint = /^(markdownreader|readmd|reamd)$/i;
           const candidates = [];
           let target = null;
+          let permissionTarget = null;
 
           function scanProcess(proc, pname) {
             let windowCount = 0;
@@ -87,6 +89,8 @@ jobs:
                       target = candidate;
                       return true;
                     }
+                  } else if (!permissionTarget && permission.test(label) && (contextHint.test(pname) || contextHint.test(title))) {
+                    permissionTarget = candidate;
                   }
                 }
                 return false;
@@ -117,25 +121,36 @@ jobs:
             if (scanProcess(se.processes[entry.index], entry.name) && target) break;
           }
           if (!target) {
-            const dump = candidates
-              .map(c => c.proc + '/' + c.title + '/' + c.kind + '=' + c.label)
-              .slice(0, 80)
-              .join(' ; ');
-            throw new Error('no-button scanned=' + candidates.length + ' :: ' + dump);
+            if (permissionTarget) {
+              permissionTarget.ref.click();
+              'dismissed-permission ' + permissionTarget.proc + '/' + permissionTarget.title + '/' + permissionTarget.label;
+            } else {
+              const dump = candidates
+                .map(c => c.proc + '/' + c.title + '/' + c.kind + '=' + c.label)
+                .slice(0, 80)
+                .join(' ; ');
+              throw new Error('no-button scanned=' + candidates.length + ' :: ' + dump);
+            }
+          } else {
+            target.ref.click();
+            'clicked ' + target.proc + '/' + target.title + '/' + target.kind + '/' + target.label;
           }
-          target.ref.click();
-          'clicked ' + target.proc + '/' + target.title + '/' + target.kind + '/' + target.label;
           JAVASCRIPT
           clicked=false
-          for attempt in {1..60}; do
+          dismissed=0
+          for attempt in {1..90}; do
             output="$(osascript -l JavaScript build/sparkle-click.js 2>&1 || true)"
             printf -- '--- attempt %s ---\n%s\n' "$attempt" "$output" >> build/macos-update-artifacts/click-attempts.log
             if [[ "$output" == clicked* ]]; then
               clicked=true
               break
             fi
+            if [[ "$output" == dismissed-permission* ]]; then
+              dismissed=$((dismissed + 1))
+            fi
             sleep 1
           done
+          echo "Sparkle permission dialogs dismissed during scan: $dismissed" >> build/macos-update-artifacts/click-attempts.log
           if [[ "$clicked" != "true" ]]; then
             echo 'Sparkle button not matched; pressing Return to activate the default button' >&2
             osascript -e 'tell application "ReaMD" to activate' || true
