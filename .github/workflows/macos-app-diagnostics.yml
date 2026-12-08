@@ -213,16 +213,16 @@ jobs:
 
       - name: Verify WebContent recovery and resource release
         run: |
-          WEB_CONTENT_PIDS="$(tr '\n' ' ' < build/webcontent-pid.txt)"
-          echo "Killing WebContent PID(s) owned by this app instance: $WEB_CONTENT_PIDS"
+          ps -axo pid,args | awk '/[W]ebContent\.xpc/ {print $1}' | sort -u > build/webcontent-alive.txt
+          awk 'FNR==NR {seen[$1]=1; next} !($1 in seen)' build/webcontent-baseline.txt build/webcontent-alive.txt > build/webcontent-target.txt
+          WEB_CONTENT_PIDS="$(tr '\n' ' ' < build/webcontent-target.txt)"
+          echo "Live WebContent PID(s) owned by this app instance: $WEB_CONTENT_PIDS"
           ps -axo pid,ppid,lstart,args | awk '/[W]ebContent\.xpc/ {print}' > build/webcontent-before-kill.txt
           cat build/webcontent-before-kill.txt
-          for WEB_CONTENT_PID in $WEB_CONTENT_PIDS; do
-            if ! ps -p "$WEB_CONTENT_PID" -o args= | grep -qF 'com.apple.WebKit.WebContent'; then
-              echo "WebContent PID $WEB_CONTENT_PID is no longer running; cannot test crash recovery" >&2
-              exit 1
-            fi
-          done
+          if [[ -z "${WEB_CONTENT_PIDS// /}" ]]; then
+            echo "No live WebContent process was created after launch; the app may have already lost its web process" >&2
+            exit 1
+          fi
           kill -9 $WEB_CONTENT_PIDS
           for _ in $(seq 1 20); do
             grep -qF 'Markdown Reader WebContent process terminated' build/app-output.log && break
@@ -295,7 +295,7 @@ jobs:
             echo '== WebContent processes =='
             ps -axo pid,ppid,lstart,args | awk '/[W]ebContent\.xpc/ {print}' || true
             echo '== WebContent ownership files =='
-            for f in build/webcontent-baseline.txt build/webcontent-running.txt build/webcontent-pid.txt build/webcontent-before-kill.txt; do
+            for f in build/webcontent-baseline.txt build/webcontent-running.txt build/webcontent-pid.txt build/webcontent-alive.txt build/webcontent-target.txt build/webcontent-before-kill.txt; do
               echo "-- $f"
               cat "$f" 2>/dev/null || true
             done
@@ -319,6 +319,8 @@ jobs:
             build/webcontent-baseline.txt
             build/webcontent-running.txt
             build/webcontent-pid.txt
+            build/webcontent-alive.txt
+            build/webcontent-target.txt
             build/webcontent-before-kill.txt
             build/md-reader-screen.png
             build/md-reader-empty.png
