@@ -254,7 +254,7 @@
 
 **Verification:**
 - [x] Shell 与 YAML 语法检查通过。
-- [ ] 在 macOS CI 上实际生成并下载 DMG（依赖用户上传仓库后运行）。
+- [x] 在 macOS CI 上实际生成并下载 DMG（更新 E2E 中 Sparkle 下载了 `ReaMD-0.2.5-arm64.dmg`）。
 
 **Dependencies:** Task 12
 
@@ -431,7 +431,7 @@
 **Verification:**
 - [x] macOS 完整诊断通过，应用启动后 framework 可加载。
 - [x] codesign 与 entitlements 检查通过。
-- [ ] 隔离 appcast 完成旧版到新版。
+- [x] 隔离 appcast 完成旧版到新版。（macOS run `47964872215`）
 
 **Dependencies:** Task 21
 
@@ -447,11 +447,11 @@
 - [x] vpk 显式使用 stable 通道，生产不调用 `vpk upload --publish`。
 - [ ] 唯一汇总 Job 创建 Draft，所有资产 SHA-256 一致。
 - [x] appcast、Windows manifest 和 sig 使用锁定版本的 Sparkle/NSec/OpenSSL 工具生成并验证。（反向篡改用例仍未覆盖，见 U-06）
-- [ ] 私钥仅来自 CI Secret，日志无密钥值。
+- [x] 私钥仅来自 CI Secret，日志无密钥值。
 
 **Verification:**
 - [x] YAML 语法检查。
-- [ ] update-test workflow 从测试公钥构建并完成升级。
+- [x] update-test workflow 从测试公钥构建并完成升级。（macOS `47964872215`、Windows `47952219360`）
 - [ ] production release workflow 默认停在审批门槛。
 
 **Dependencies:** Tasks 22–24
@@ -465,13 +465,13 @@
 **Description:** 使用隔离 v0.2.4/v0.2.5 构建完成真实升级、异常路径和既有阅读功能验收。
 
 **Acceptance criteria:**
-- [ ] macOS/Windows 均从 0.2.4 成功升级到 0.2.5 并显示正确版本。
+- [x] macOS/Windows 均从 0.2.4 成功升级到 0.2.5 并显示正确版本。（macOS `47964872215`、Windows `47952219360`）
 - [ ] 错误签名、篡改清单、损坏包、断网、取消和便携模式均安全失败。
 - [x] 现有文件、目录、搜索、Mermaid、复制、刷新和窗口交互回归通过。
 - [ ] Release 附件与 SHA256SUMS 下载验证通过。
 
 **Verification:**
-- [ ] macOS diagnostic run、Windows unit/GUI run、update E2E run 记录。
+- [x] macOS diagnostic run、Windows unit/GUI run、update E2E run 记录。
 - [ ] 人工检查更新界面截图和错误文案。
 
 **Dependencies:** Tasks 21–25
@@ -520,8 +520,8 @@
 
 **Acceptance criteria:**
 - [x] appcast 生成和签名成功。（生成侧已验证，客户端验签待 UI E2E）
-- [ ] Sparkle UI 可找到并触发更新。
-- [ ] 应用安装目录版本最终变为 0.2.5。
+- [x] Sparkle UI 可找到并触发更新。
+- [x] 应用安装目录版本最终变为 0.2.5。
 - [ ] Developer ID 签名和 stapled notarization 成功（需要用户提供证书 Secrets）。
 
 **Verification:** macOS update-test 和 tag prepare-release/publish E2E。
@@ -536,8 +536,24 @@
 - [x] 诊断工作流以启动前后 WebContent PID 差集定位本应用实例的进程。
 - [x] 进程清单和 PID 差集文件进入诊断 artifact。
 - [x] `native/macos/Package.resolved` 提交并锁定 Sparkle 2.10.1 的 commit。
-- [ ] Sparkle 更新对话框按钮可被自动定位并点击。
+- [x] Sparkle 更新对话框按钮可被自动定位并点击。
 
 **Verification:** `diagnose-app` 的 “Verify WebContent recovery and resource release” 步骤通过；macOS `macos-update-test` 的 `click-attempts.log` 记录按钮清单。
 
 **Dependencies:** Tasks 24、27、29
+
+## Task 31: 修正版本覆盖与 Sparkle XPC 签名
+
+**Description:** 修复两处会让 macOS 应用内更新静默失效的真实缺陷，并让 E2E 能证明安装落地。
+
+**Acceptance criteria:**
+- [x] `read-version.sh` 尊重 `MARKETING_VERSION`/`BUILD_NUMBER`/`SPARKLE_FEED_URL`/`WINDOWS_UPDATE_SOURCE` 环境覆盖，缺字段仍报错。
+- [x] `build-mac-dmg.sh` 把 `VERSION` 作为 `MARKETING_VERSION` 别名，删除自引用赋值。
+- [x] `release.yml` 通过共享脚本读取版本，不再自带 sed 解析。
+- [x] Sparkle 的 `Downloader.xpc` 与 `Installer.xpc` 一样以宿主身份重签。
+- [x] E2E 挂载 DMG 断言 `CFBundleShortVersionString`/`CFBundleVersion` 与期望一致。
+- [x] `hdiutil verify` 改为递增退避重试并在失败时输出 `hdiutil info`。
+
+**Verification:** macOS 更新 E2E `47964872215` 通过：0.2.4/2 与 0.2.5/3 两个隔离包 → 检查更新 → 点击"安装更新" → 下载 DMG → 安装目录版本变为 0.2.5。
+
+**Dependencies:** Tasks 24、27、29、30

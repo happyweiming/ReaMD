@@ -26,9 +26,10 @@
 ### Verification
 
 - Windows update unit tests and GUI smoke test pass.
-- Windows E2E verifies `0.2.4 Setup → download 0.2.5 → independent manifest verification → SHA-256 verification → Update.exe apply → installed version 0.2.5` (run `47944643095`).
-- macOS framework embedding, launch, and the full existing application regression pass.
-- macOS update E2E and notarized release validation remain pending until the new workflow execution completes.
+- Windows E2E verifies `0.2.4 Setup → download 0.2.5 → independent manifest verification → SHA-256 verification → Update.exe apply → installed version 0.2.5` (runs `47944643095`, `47952219360`).
+- macOS framework embedding, launch, and the full existing application regression pass (run `47956620183`), including WebContent crash recovery asserted by polling the app log.
+- macOS update E2E verifies `0.2.4/2 → check for updates → signed appcast → click Install → download ReaMD-0.2.5-arm64.dmg → installed version 0.2.5/3` (run `47964872215`); the workflow mounts each DMG and asserts both bundle version fields before generating the appcast.
+- Notarized release validation remains pending until Apple Developer ID credentials are configured.
 
 ## 0.2.3
 

@@ -225,20 +225,24 @@ DMG 使用 ad-hoc 签名且未公证，因此首次打开可能出现安全提�
 
 | 编号 | 当前结果 | 验证说明 |
 |---|---|---|
-| U-01 | 部分通过 | Windows Setup E2E 可检查更新；macOS UI E2E 尚未执行成功。 |
+| U-01 | 双平台通过 | Windows Setup E2E（`47952219360`）与 macOS Sparkle UI E2E（`47964872215`）均完成检查更新。 |
 | U-02 | 部分通过 | Windows 对话框已实现版本/说明/确认，自动化只验证底层检查，未覆盖 GUI。 |
 | U-03 | 部分通过 | Windows E2E 覆盖下载和验签，未覆盖按钮重复点击、取消和进度 UI。 |
-| U-04 | Windows 通过，macOS 待验 | Windows 已验证 Ed25519 清单、目标资产一致性和完整包 SHA-256；macOS appcast 签名 E2E 待重跑。 |
-| U-05 | Windows CLI 通过，GUI 待验 | 外部 `Update.exe apply` 后版本为 0.2.5；原生应用确认重启流程需人工验收。 |
+| U-04 | 双平台通过 | Windows 已验证 Ed25519 清单、目标资产一致性和完整包 SHA-256；macOS 由 Sparkle 验签 appcast 后下载并安装 `ReaMD-0.2.5-arm64.dmg`。 |
+| U-05 | CI 双平台通过，GUI 重启待人工 | macOS 安装目录版本由 0.2.4 变为 0.2.5（`47964872215`）；Windows 外部 `Update.exe apply` 后版本为 0.2.5；用户可见的重启确认流程仍需人工验收。 |
 | U-06 | 待验 | 断网、取消、损坏包和权限失败需增加 GUI/集成测试或人工执行。 |
 | U-07 | 部分通过 | Windows 配置禁止降级和 delta；未实际测试更新源返回低版本。 |
 | U-08 | 待验 | 更新前后 Markdown/图片哈希与网络请求捕获需人工验收。 |
 | U-09 | 待配置证书 | Developer ID、Hardened Runtime 和公证脚本已实现，但未在真实证书环境跑通。 |
 | U-10 | Windows 通过 | Setup 按用户安装，便携 ZIP 隐藏更新入口。 |
 | U-11 | 通过 | Windows/macOS 既有阅读、搜索、Mermaid、复制、刷新和窗口回归通过。 |
-| U-12 | Windows CI 通过，macOS 待验 | Windows E2E 以 `47944643095` 和 `47952219360`（含更新对话框取消生命周期修复）验证；macOS 仍需 M1 实机确认。 |
+| U-12 | 双平台 CI 通过，实机待验 | Windows 以 `47944643095`、`47952219360` 验证；macOS 以 `47964872215` 验证；M1 与 Windows 实机安装仍需用户确认。 |
 
-当前可确认：Windows `0.2.4 → 0.2.5` 更新核心链路在最新分支代码上通过（`47952219360`）。当前不可声明 macOS 应用内更新完成：Sparkle 能取回并验签 appcast，但自动确认对话框的按钮点击尚未定位成功，正在以可访问性转储排查。
+当前可确认：Windows（`47952219360`）与 macOS（`47964872215`）的 `0.2.4 → 0.2.5` 更新核心链路均在 CI 上通过。macOS 链路包含：构建出 `CFBundleShortVersionString`/`CFBundleVersion` 分别为 `0.2.4/2` 与 `0.2.5/3` 的两个隔离 DMG（构建阶段直接挂载断言）、Sparkle 取回并验签 appcast、自动点击"安装更新"、下载 DMG、安装目录版本变为 0.2.5。
+
+本轮修复的两个真实缺陷：`read-version.sh` 覆盖调用方版本环境变量导致"新包"与旧包版本相同；`build-mac-dmg.sh` 未以宿主身份重签 Sparkle `Downloader.xpc`（沙盒模式必需，而 `codesign --verify` 不校验团队标识一致性，故此前静默通过）。
+
+仍不可声明的部分：Developer ID 签名与公证（U-09）尚未在真实证书环境验证；更新界面的取消、断网、损坏包等异常路径（U-06）与实机重启体验仍待人工验收。
 
 ## 当前明确不验收
 
