@@ -173,6 +173,8 @@
 
 只做第 1 点在"标题紧挨标题"的极端文档下仍可能被抢，因此两点都做。
 
+3. **判定容差 1px**（实施中实测补充）：`scroll-padding-top` 使标题正好落在判定线上时，`getBoundingClientRect().top` 的浮点值可能比判定线大零点几像素，导致 `top <= activationTop` 判否、选中态回退到**前一节**。实测现象是点击"甲章节"后选中态落在"前置填充"。因此判定改为 `top <= activationTop + 1`。
+
 ### 7.3 连带影响
 
 `scroll-padding-top` 由 32px 改为 96px 会影响所有 `block:"start"` 的滚动定位。已核对：搜索跳转用的是 `web/src/search.js:41` 的 `scrollIntoView({block:"center"})`，居中定位基本不受 scroll-padding 影响，因此风险较低；仍需回归确认命中项在接近容器顶部时不被裁切。目录自身的居中滚动（`main.js:246`）直接算 `scrollTop`，不受影响。
@@ -195,11 +197,11 @@
 `renderer.js:205` 已写入 `data-level`（1–6），直接加规则：
 
 ```css
-.outline-link[data-level="1"] { font-size: 13px; font-weight: 650; }
+.outline-link[data-level="1"] { font-size: 15px; font-weight: 650; }
 .outline-link[data-level="2"] { font-weight: 550; }
 ```
 
-三至六级维持 400 字重。选中态只改颜色，不改字重，因此一级标题选中时仍保持加粗。
+三至六级维持 14px / 400。层级缩进步长由 12px 收到 10px（18/28/38/48/58），避免六级项在默认 232px 侧栏下被挤没。选中态只改颜色，不改字重，因此一级标题选中时仍保持加粗。
 
 同时把目录基准字号从 `var(--text-sm)`（12px）提到 **14px**，与参考插件侧栏一致——12px 在高分屏上偏小，是目录可读性差的一部分。层级缩进随之按 14px 重新核算，避免六级项超出侧栏宽度。
 
