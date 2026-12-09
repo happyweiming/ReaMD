@@ -744,8 +744,8 @@ svg {
 }
 
 .diagram-block .mermaid-svg .node rect {
-  rx: 7px;
-  ry: 7px;
+  rx: 8px;
+  ry: 8px;
 }
 
 .diagram-block .mermaid-svg .node .label {
