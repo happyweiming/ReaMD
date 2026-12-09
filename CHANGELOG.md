@@ -4,6 +4,10 @@
 
 ### Added
 
+- Mermaid diagrams restyled toward a cleaner whiteboard look: neutral white/light nodes with thin grey borders, dark grey labels, lighter connectors, wider node/rank spacing, and 8px corner radius, tuned per theme.
+- Mermaid edge labels no longer sit on a visible box: the label background now matches the diagram surface exactly in every theme.
+- Mermaid labels render as HTML (`htmlLabels: true`) so long Chinese labels wrap instead of overflowing; the SVG sanitiser whitelist gained the layout properties those labels need.
+
 - Resizable outline sidebar: drag the divider between the outline and the document (180-480px), double-click to reset to 232px, or focus the divider and use arrow keys (Shift for larger steps, Home/End for the limits). The width persists across launches on both platforms.
 - Refined scrollbars: 6px rounded thumbs on a transparent track for the outline, document, samples, tab strip, code blocks and diagram viewport, with per-theme colours.
 
