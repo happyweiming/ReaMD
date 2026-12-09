@@ -75,18 +75,36 @@ cp -R "$APP" "$DMG_ROOT/ReaMD.app"
 ln -s /Applications "$DMG_ROOT/Applications"
 hdiutil create -volname "MD Reader" -srcfolder "$DMG_ROOT" -ov -format UDZO "$DMG_PATH"
 sleep 3
+detach_build_images() {
+  python3 - "$ROOT/build" <<'PY'
+import plistlib, subprocess, sys
+root = sys.argv[1]
+try:
+    info = plistlib.loads(subprocess.run(["hdiutil", "info", "-plist"], capture_output=True).stdout)
+except Exception:
+    sys.exit(0)
+for image in info.get("images", []):
+    if not image.get("image-path", "").startswith(root):
+        continue
+    for entity in image.get("system-entities", []):
+        device = entity.get("dev-entry")
+        if device:
+            subprocess.run(["hdiutil", "detach", device, "-force"], capture_output=True)
+PY
+}
 verified=false
-for attempt in {1..6}; do
+for attempt in {1..8}; do
   if [[ "$attempt" -gt 1 ]]; then
     sync
+    detach_build_images
   fi
   if [[ "$attempt" -ge 3 ]]; then
     hdiutil verify -verbose "$DMG_PATH" && verified=true && break
   else
     hdiutil verify "$DMG_PATH" && verified=true && break
   fi
-  echo "hdiutil verify failed; retry $attempt/6" >&2
-  sleep $((attempt * 3))
+  echo "hdiutil verify failed; retry $attempt/8" >&2
+  sleep $((attempt * 5))
 done
 if [[ "$verified" != "true" ]]; then
   echo "无法验证 DMG：$DMG_PATH" >&2
