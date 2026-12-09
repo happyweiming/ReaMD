@@ -326,7 +326,7 @@ jobs:
           {
             echo '== Process =='
             pgrep -fl MarkdownReader || true
-            echo '== Windows =='
+            echo '== App windows =='
             osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get name of every window' || true
             echo '== Signature =='
             codesign -d --entitlements :- build/ReaMD.app || true

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- Windows support. 0.2.7 is the final Windows build and its release assets remain available; this repository no longer builds, tests or distributes Windows packages. Removed: the `windows/` sources and tests, `windows-app` and `windows-update-test` workflows, Windows jobs and asset assertions in the release pipelines, the Windows update manifest generator, NuGet dependency updates, and Windows sections in the docs.
+
 ## 0.2.7
 
 ### Added

@@ -25,6 +25,4 @@ version_value() {
 
 MARKETING_VERSION="${MARKETING_VERSION:-$(version_value marketingVersion)}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(version_value buildNumber)}"
-WINDOWS_UPDATE_SOURCE="${WINDOWS_UPDATE_SOURCE:-$(version_value windowsUpdateSource)}"
-
-export MARKETING_VERSION BUILD_NUMBER WINDOWS_UPDATE_SOURCE
+export MARKETING_VERSION BUILD_NUMBER
