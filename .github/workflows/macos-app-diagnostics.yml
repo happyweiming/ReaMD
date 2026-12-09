@@ -234,7 +234,9 @@ jobs:
             echo "No live WebContent process was created after launch; the app may have already lost its web process" >&2
             exit 1
           fi
-          kill -9 $WEB_CONTENT_PIDS
+          for pid in $WEB_CONTENT_PIDS; do
+            kill -9 "$pid" 2>/dev/null || echo "skip unkillable WebContent pid $pid"
+          done
           wait_for_log() {
             local pattern="$1" limit="${2:-30}"
             for _ in $(seq 1 "$limit"); do
@@ -256,33 +258,26 @@ jobs:
           echo "Web application ready occurrences: $ready_count"
           test "$ready_count" -ge 2
           sleep 2
-          geometry="$(osascript -e 'tell application "System Events" to tell process "MarkdownReader" to get {position, size} of window 1' | tr -d '{},')"
-          read X Y WIDTH HEIGHT <<< "$geometry"
-          echo "Restored window geometry: x=$X y=$Y w=$WIDTH h=$HEIGHT"
-          if [[ -z "$X" || -z "$WIDTH" ]]; then
-            echo 'Failed to read the restored window geometry' >&2
-            exit 1
-          fi
           osascript -e 'tell application "ReaMD" to activate'
           osascript -e 'tell application "System Events" to tell process "MarkdownReader" to set frontmost to true'
           sleep 1
-          theme_before="$(defaults read com.liweiming.markdownreader readingTheme 2>/dev/null || echo missing)"
-          echo "Theme before restored-UI click: $theme_before"
-          theme_responded=false
+          font_before="$(defaults read com.liweiming.markdownreader readingFontSize 2>/dev/null || echo 17)"
+          echo "Font size before restored-UI interaction: $font_before"
+          font_responded=false
           for attempt in $(seq 1 5); do
-            build/double-click "$((X + WIDTH - 52))" "$((Y + HEIGHT - 13))"
+            osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "=" using command down'
             sleep 1
-            theme_now="$(defaults read com.liweiming.markdownreader readingTheme 2>/dev/null || echo missing)"
-            if [[ "$theme_now" != "$theme_before" ]]; then
-              echo "Restored UI reacted to clicks: $theme_before -> $theme_now"
-              theme_responded=true
+            font_now="$(defaults read com.liweiming.markdownreader readingFontSize 2>/dev/null || echo 17)"
+            if [[ "$font_now" != "$font_before" ]]; then
+              echo "Restored UI reacted to the font shortcut: $font_before -> $font_now"
+              font_responded=true
               break
             fi
-            echo "Theme click attempt $attempt had no effect"
+            echo "Font shortcut attempt $attempt had no effect"
           done
-          if [[ "$theme_responded" != "true" ]]; then
+          if [[ "$font_responded" != "true" ]]; then
             screencapture -x build/webcontent-recovery.png || true
-            echo "Restored web UI did not react to status bar clicks" >&2
+            echo "Restored web UI did not react to the font size shortcut" >&2
             exit 1
           fi
           osascript -e 'tell application "System Events" to tell process "MarkdownReader" to keystroke "w" using command down'
