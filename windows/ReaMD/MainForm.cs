@@ -165,12 +165,13 @@ public sealed class MainForm : Form
         int fontSize = preferences.FontSize;
         int sidebarWidth = preferences.SidebarWidth;
         int gutter = preferences.Gutter;
+        string fontFamily = preferences.FontFamily;
         return $$"""
             window.mdReaderNative = {
               platform: 'Windows',
               generation: 1,
               suppressReady: false,
-              preferences: { theme: '{{theme}}', fontSize: {{fontSize}}, gutter: {{gutter}}, sidebarWidth: {{sidebarWidth}} }
+              preferences: { theme: '{{theme}}', fontSize: {{fontSize}}, gutter: {{gutter}}, sidebarWidth: {{sidebarWidth}}, fontFamily: '{{fontFamily}}' }
             };
             document.documentElement.classList.add('md-native');
             """;
@@ -451,6 +452,11 @@ public sealed class MainForm : Form
             LineWidth = body.TryGetProperty("lineWidth", out var lineWidthElement)
                 ? lineWidthElement.GetString() ?? "comfortable"
                 : preferences.LineWidth,
+            FontFamily = body.TryGetProperty("fontFamily", out var fontElement)
+                && fontElement.GetString() is string fontId
+                && new[] { "reader", "system", "sans", "serif", "rounded" }.Contains(fontId)
+                ? fontId
+                : "reader",
             Gutter = body.TryGetProperty("gutter", out var gutterElement) && gutterElement.TryGetInt32(out int gutterValue)
                 && gutterValue is 32 or 70 or 120
                 ? gutterValue

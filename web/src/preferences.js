@@ -17,6 +17,43 @@ function migrateGutter(stored) {
   if (stored.lineWidth === "compact") return 32;
   return GUTTER_DEFAULT;
 }
+export const FONT_PRESETS = [
+  {
+    id: "reader",
+    name: "阅读器默认",
+    stack: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif',
+  },
+  {
+    id: "system",
+    name: "系统界面",
+    stack: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Helvetica Neue", sans-serif',
+  },
+  {
+    id: "sans",
+    name: "无衬线",
+    stack: '"Helvetica Neue", Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif',
+  },
+  {
+    id: "serif",
+    name: "衬线",
+    stack: 'Georgia, "Times New Roman", "Songti SC", "SimSun", serif',
+  },
+  {
+    id: "rounded",
+    name: "圆体",
+    stack: '"SF Pro Rounded", "PingFang SC", "Microsoft YaHei", sans-serif',
+  },
+];
+export const FONT_DEFAULT = "reader";
+
+export function normalizeFontFamily(value) {
+  return FONT_PRESETS.some((preset) => preset.id === value) ? value : FONT_DEFAULT;
+}
+
+export function fontStackFor(id) {
+  return FONT_PRESETS.find((preset) => preset.id === id)?.stack ?? FONT_PRESETS[0].stack;
+}
+
 export const SIDEBAR_WIDTH_MIN = 180;
 export const SIDEBAR_WIDTH_MAX = 480;
 export const SIDEBAR_WIDTH_DEFAULT = 232;
@@ -31,7 +68,7 @@ export function clampSidebarWidth(value) {
 }
 
 export function loadPreferences() {
-  const defaults = { fontSize: 17, gutter: GUTTER_DEFAULT, theme: "system", sidebarWidth: SIDEBAR_WIDTH_DEFAULT };
+  const defaults = { fontSize: 17, gutter: GUTTER_DEFAULT, theme: "system", sidebarWidth: SIDEBAR_WIDTH_DEFAULT, fontFamily: FONT_DEFAULT };
   try {
     const stored = window.mdReaderNative?.preferences ?? JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
     if (!stored || typeof stored !== "object") {
@@ -42,6 +79,7 @@ export function loadPreferences() {
         ? stored.fontSize
         : defaults.fontSize,
       gutter: migrateGutter(stored),
+      fontFamily: normalizeFontFamily(stored.fontFamily),
       theme: THEMES.has(stored.theme) ? stored.theme : defaults.theme,
       sidebarWidth: clampSidebarWidth(stored.sidebarWidth),
     };
