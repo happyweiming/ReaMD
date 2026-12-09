@@ -227,14 +227,17 @@ final class MainWindowController: NSWindowController {
             guard let body = message.body as? [String: Any],
                   let fontSize = body["fontSize"] as? Int,
                   (15...24).contains(fontSize),
-                  let lineWidth = body["lineWidth"] as? String,
-                  ["compact", "comfortable"].contains(lineWidth),
                   let theme = body["theme"] as? String,
                   ["system", "light", "dark", "sepia"].contains(theme) else { return }
             let defaults = UserDefaults.standard
             defaults.set(fontSize, forKey: "readingFontSize")
-            defaults.set(lineWidth, forKey: "readingLineWidth")
+            if let lineWidth = body["lineWidth"] as? String, ["compact", "comfortable"].contains(lineWidth) {
+                defaults.set(lineWidth, forKey: "readingLineWidth")
+            }
             defaults.set(theme, forKey: "readingTheme")
+            if let gutter = body["gutter"] as? Int, [32, 70, 120].contains(gutter) {
+                defaults.set(gutter, forKey: "readingGutter")
+            }
             if let sidebarWidth = body["sidebarWidth"] as? Int, (180...480).contains(sidebarWidth) {
                 defaults.set(sidebarWidth, forKey: "readingSidebarWidth")
             }
@@ -450,12 +453,14 @@ final class MainWindowController: NSWindowController {
         let lineWidth = storedWidth == "compact" ? "compact" : "comfortable"
         let storedTheme = defaults.string(forKey: "readingTheme") ?? "system"
         let theme = ["system", "light", "dark", "sepia"].contains(storedTheme) ? storedTheme : "system"
+        let storedGutter = defaults.integer(forKey: "readingGutter")
+        let gutter = [32, 70, 120].contains(storedGutter) ? storedGutter : 70
         let storedSidebarWidth = defaults.object(forKey: "readingSidebarWidth") == nil
             ? 232
             : defaults.integer(forKey: "readingSidebarWidth")
         let sidebarWidth = min(480, max(180, storedSidebarWidth))
         let suppressReady = ProcessInfo.processInfo.environment["MD_READER_SUPPRESS_READY"] == "1"
-        let source = "window.mdReaderNative = { platform: 'macOS', generation: \(loadGeneration), suppressReady: \(suppressReady), preferences: { theme: '\(theme)', fontSize: \(fontSize), lineWidth: '\(lineWidth)', sidebarWidth: \(sidebarWidth) } }; document.documentElement.classList.add('md-native');"
+        let source = "window.mdReaderNative = { platform: 'macOS', generation: \(loadGeneration), suppressReady: \(suppressReady), preferences: { theme: '\(theme)', fontSize: \(fontSize), gutter: \(gutter), sidebarWidth: \(sidebarWidth) } }; document.documentElement.classList.add('md-native');"
         return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 

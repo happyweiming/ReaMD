@@ -163,14 +163,14 @@ public sealed class MainForm : Form
     {
         string theme = preferences.Theme;
         int fontSize = preferences.FontSize;
-        string lineWidth = preferences.LineWidth;
         int sidebarWidth = preferences.SidebarWidth;
+        int gutter = preferences.Gutter;
         return $$"""
             window.mdReaderNative = {
               platform: 'Windows',
               generation: 1,
               suppressReady: false,
-              preferences: { theme: '{{theme}}', fontSize: {{fontSize}}, lineWidth: '{{lineWidth}}', sidebarWidth: {{sidebarWidth}} }
+              preferences: { theme: '{{theme}}', fontSize: {{fontSize}}, gutter: {{gutter}}, sidebarWidth: {{sidebarWidth}} }
             };
             document.documentElement.classList.add('md-native');
             """;
@@ -448,7 +448,13 @@ public sealed class MainForm : Form
         {
             Theme = body.GetProperty("theme").GetString() ?? "system",
             FontSize = body.GetProperty("fontSize").GetInt32(),
-            LineWidth = body.GetProperty("lineWidth").GetString() ?? "comfortable",
+            LineWidth = body.TryGetProperty("lineWidth", out var lineWidthElement)
+                ? lineWidthElement.GetString() ?? "comfortable"
+                : preferences.LineWidth,
+            Gutter = body.TryGetProperty("gutter", out var gutterElement) && gutterElement.TryGetInt32(out int gutterValue)
+                && gutterValue is 32 or 70 or 120
+                ? gutterValue
+                : 70,
             SidebarWidth = sidebarWidth is >= 180 and <= 480 ? sidebarWidth : 232,
         };
         next.Save(preferencesPath);

@@ -44,7 +44,7 @@
   --font-reading: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Helvetica Neue", sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   --reading-font-size: var(--text-reading);
-  --reading-max-width: 812px;
+  --reading-gutter: 70px;
   --radius-small: 4px;
   --radius-medium: 8px;
   --radius-large: 12px;

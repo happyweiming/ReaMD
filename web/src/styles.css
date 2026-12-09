@@ -477,10 +477,10 @@ svg {
 }
 
 .markdown-body {
-  width: min(100%, var(--reading-max-width));
+  width: auto;
   min-height: 100%;
   margin: 0 auto;
-  padding: clamp(40px, 6vw, 64px) clamp(24px, 5vw, 56px) 96px;
+  padding: clamp(40px, 6vw, 64px) var(--reading-gutter) 96px;
   color: var(--text-primary);
   font-family: var(--font-reading);
   font-size: var(--reading-font-size);
@@ -1070,7 +1070,7 @@ svg {
   }
 
   .markdown-body {
-    padding: 36px 32px 80px;
+    padding: 36px 20px 80px;
   }
 }
 
