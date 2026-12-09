@@ -12,4 +12,6 @@ Native read-only Markdown reader for macOS Apple Silicon and Windows x64.
 
 **In-app updates** are available on Windows only. macOS is distributed as a DMG and needs a manual download for each new version.
 
+**Windows deprecation**: this is the final Windows build. Later releases are macOS only; in-app updates will not offer a newer version.
+
 Asset checksums are listed in `SHA256SUMS.txt`. See the README for features and current limits.
