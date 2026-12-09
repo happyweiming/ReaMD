@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Adaptive reading width: the text column now fills the window minus a fixed gutter (32 / 70 / 120px, default 70) instead of being capped at 812px. The status-bar width button cycles the gutter.
+- Font presets: reader (default, matching the Markdown Reader extension), system, sans, serif and rounded, selectable from a status-bar popover and persisted on both platforms. Only system-installed fonts are used; no font files are bundled or fetched.
+
+### Changed
+
+- Reading typography: line-height 1.78 to 1.65, paragraph spacing 1.3em to 1.15em, heading tracking removed, body tracking +0.2px, antialiased font smoothing and optimizeLegibility enabled, tabular figures moved to tables.
+- Outline: selection is now text colour only (no row highlight or bar), base size 12px to 14px, level 1 bold, level 2 medium, scrollbar narrowed to 4px.
+
+### Fixed
+
+- Clicking an outline entry for a short section no longer loses selection to the neighbouring heading: the scroll offset, spy activation line and a 1px tolerance are now consistent, and a navigation lock suppresses the spy until scrolling settles.
+- Native preference handlers no longer require the retired `lineWidth` field, which would otherwise have silently discarded font size, theme and outline width on every save.
+
 ## 0.2.6
 
 ### Changed

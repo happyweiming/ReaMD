@@ -99,6 +99,15 @@
           <button id="theme-button" class="status-action status-icon" type="button" aria-label="切换主题" title="切换主题">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 0 0 14V3Z" fill="currentColor" stroke="none"/></svg>
           </button>
+          <div class="font-family-control">
+            <button id="font-family-button" class="status-action status-icon" type="button" aria-label="选择正文字体" aria-expanded="false" aria-controls="font-family-popover" title="选择正文字体">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 9 4h2l5 12M6.4 12h7.2"/></svg>
+            </button>
+            <div id="font-family-popover" class="font-family-popover" hidden role="radiogroup" aria-label="正文字体">
+              <p class="font-family-note">使用系统已安装字体</p>
+              <div id="font-family-list" class="font-family-list"></div>
+            </div>
+          </div>
           <div class="font-size-control">
             <button id="font-size-button" class="status-action status-icon" type="button" aria-label="调整正文字号" aria-expanded="false" aria-controls="font-size-popover" title="调整正文字号">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 15 8.5 5h3L16 15M6 11h8"/></svg>

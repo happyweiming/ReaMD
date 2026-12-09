@@ -2,7 +2,9 @@ import { createDiagramDialog } from "./diagram-dialog.js";
 import { DocumentStore, readMarkdownFile } from "./documents.js";
 import { enhanceDocument } from "./enhancements.js";
 import {
+  FONT_PRESETS,
   GUTTER_DEFAULT,
+  fontStackFor,
   clampGutter,
   SIDEBAR_WIDTH_DEFAULT,
   SIDEBAR_WIDTH_MAX,
@@ -26,6 +28,9 @@ const elements = {
   emptyOpenButton: document.querySelector("#empty-open-button"),
   fileInput: document.querySelector("#file-input"),
   findBar: document.querySelector("#find-bar"),
+  fontFamilyButton: document.querySelector("#font-family-button"),
+  fontFamilyList: document.querySelector("#font-family-list"),
+  fontFamilyPopover: document.querySelector("#font-family-popover"),
   fontSizeButton: document.querySelector("#font-size-button"),
   fontSizePopover: document.querySelector("#font-size-popover"),
   fontSizeReset: document.querySelector("#font-size-reset"),
@@ -57,6 +62,7 @@ let dragDepth = 0;
 let themeMode = preferences.theme;
 let readingFontSize = preferences.fontSize;
 let readingGutter = preferences.gutter;
+let readingFontFamily = preferences.fontFamily;
 let sidebarWidth = preferences.sidebarWidth;
 let displayedHeadingId = null;
 let scrollSpyFrame = null;
@@ -70,7 +76,7 @@ const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const mobileLayout = window.matchMedia("(max-width: 820px)");
 
 function persistReadingPreferences() {
-  savePreferences({ theme: themeMode, fontSize: readingFontSize, gutter: readingGutter, sidebarWidth });
+  savePreferences({ theme: themeMode, fontSize: readingFontSize, gutter: readingGutter, sidebarWidth, fontFamily: readingFontFamily });
 }
 
 function applySidebarWidth() {
@@ -83,6 +89,7 @@ function applyReadingPreferences(options = {}) {
   document.documentElement.style.setProperty("--reading-font-size", `${readingFontSize}px`);
   document.documentElement.style.setProperty("--code-font-size", `${Math.max(readingFontSize - 2, 13)}px`);
   document.documentElement.style.setProperty("--reading-gutter", `${readingGutter}px`);
+  document.documentElement.style.setProperty("--font-reading", fontStackFor(readingFontFamily));
   elements.fontSizeSlider.value = String(readingFontSize);
   elements.fontSizeValue.textContent = `${readingFontSize} px`;
   elements.fontSizeButton.setAttribute("aria-label", `调整正文字号，当前 ${readingFontSize}px`);
@@ -565,6 +572,50 @@ document.addEventListener("click", (event) => {
   if (!event.target.closest(".font-size-control")) {
     setFontSizePopoverOpen(false);
   }
+  if (!event.target.closest(".font-family-control")) {
+    setFontFamilyPopoverOpen(false);
+  }
+});
+
+function renderFontFamilyOptions() {
+  elements.fontFamilyList.replaceChildren();
+  for (const preset of FONT_PRESETS) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "font-family-option";
+    option.setAttribute("role", "radio");
+    option.setAttribute("aria-checked", String(preset.id === readingFontFamily));
+    option.dataset.fontId = preset.id;
+    const name = document.createElement("span");
+    name.className = "font-family-option-name";
+    name.textContent = preset.name;
+    const sample = document.createElement("span");
+    sample.className = "font-family-option-sample";
+    sample.style.fontFamily = preset.stack;
+    sample.textContent = "安静地阅读 Markdown";
+    option.append(name, sample);
+    option.addEventListener("click", () => {
+      readingFontFamily = preset.id;
+      applyReadingPreferences({ rerender: false });
+      renderFontFamilyOptions();
+    });
+    elements.fontFamilyList.append(option);
+  }
+}
+
+function setFontFamilyPopoverOpen(open) {
+  elements.fontFamilyPopover.hidden = !open;
+  elements.fontFamilyButton.setAttribute("aria-expanded", String(open));
+  if (open) {
+    renderFontFamilyOptions();
+    requestAnimationFrame(() => {
+      elements.fontFamilyList.querySelector('[aria-checked="true"]')?.focus();
+    });
+  }
+}
+
+elements.fontFamilyButton.addEventListener("click", () => {
+  setFontFamilyPopoverOpen(elements.fontFamilyPopover.hidden);
 });
 
 const GUTTER_STEPS = [32, 70, 120];
@@ -692,6 +743,12 @@ elements.searchPrevious.addEventListener("click", () => moveSearch(-1));
 elements.searchClose.addEventListener("click", closeSearch);
 
 window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !elements.fontFamilyPopover.hidden) {
+    event.preventDefault();
+    setFontFamilyPopoverOpen(false);
+    elements.fontFamilyButton.focus();
+    return;
+  }
   if (event.key === "Escape" && !elements.fontSizePopover.hidden) {
     event.preventDefault();
     setFontSizePopoverOpen(false);

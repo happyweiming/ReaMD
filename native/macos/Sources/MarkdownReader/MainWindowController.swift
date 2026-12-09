@@ -235,6 +235,10 @@ final class MainWindowController: NSWindowController {
                 defaults.set(lineWidth, forKey: "readingLineWidth")
             }
             defaults.set(theme, forKey: "readingTheme")
+            if let fontFamily = body["fontFamily"] as? String,
+               ["reader", "system", "sans", "serif", "rounded"].contains(fontFamily) {
+                defaults.set(fontFamily, forKey: "readingFontFamily")
+            }
             if let gutter = body["gutter"] as? Int, [32, 70, 120].contains(gutter) {
                 defaults.set(gutter, forKey: "readingGutter")
             }
@@ -453,6 +457,8 @@ final class MainWindowController: NSWindowController {
         let lineWidth = storedWidth == "compact" ? "compact" : "comfortable"
         let storedTheme = defaults.string(forKey: "readingTheme") ?? "system"
         let theme = ["system", "light", "dark", "sepia"].contains(storedTheme) ? storedTheme : "system"
+        let storedFont = defaults.string(forKey: "readingFontFamily") ?? "reader"
+        let fontFamily = ["reader", "system", "sans", "serif", "rounded"].contains(storedFont) ? storedFont : "reader"
         let storedGutter = defaults.integer(forKey: "readingGutter")
         let gutter = [32, 70, 120].contains(storedGutter) ? storedGutter : 70
         let storedSidebarWidth = defaults.object(forKey: "readingSidebarWidth") == nil
@@ -460,7 +466,7 @@ final class MainWindowController: NSWindowController {
             : defaults.integer(forKey: "readingSidebarWidth")
         let sidebarWidth = min(480, max(180, storedSidebarWidth))
         let suppressReady = ProcessInfo.processInfo.environment["MD_READER_SUPPRESS_READY"] == "1"
-        let source = "window.mdReaderNative = { platform: 'macOS', generation: \(loadGeneration), suppressReady: \(suppressReady), preferences: { theme: '\(theme)', fontSize: \(fontSize), gutter: \(gutter), sidebarWidth: \(sidebarWidth) } }; document.documentElement.classList.add('md-native');"
+        let source = "window.mdReaderNative = { platform: 'macOS', generation: \(loadGeneration), suppressReady: \(suppressReady), preferences: { theme: '\(theme)', fontSize: \(fontSize), gutter: \(gutter), sidebarWidth: \(sidebarWidth), fontFamily: '\(fontFamily)' } }; document.documentElement.classList.add('md-native');"
         return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
     }
 
