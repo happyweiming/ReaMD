@@ -2,6 +2,8 @@ import { createDiagramDialog } from "./diagram-dialog.js";
 import { DocumentStore, readMarkdownFile } from "./documents.js";
 import { enhanceDocument } from "./enhancements.js";
 import {
+  GUTTER_DEFAULT,
+  clampGutter,
   SIDEBAR_WIDTH_DEFAULT,
   SIDEBAR_WIDTH_MAX,
   SIDEBAR_WIDTH_MIN,
@@ -54,7 +56,7 @@ let toastTimer;
 let dragDepth = 0;
 let themeMode = preferences.theme;
 let readingFontSize = preferences.fontSize;
-let readingWidth = preferences.lineWidth;
+let readingGutter = preferences.gutter;
 let sidebarWidth = preferences.sidebarWidth;
 let displayedHeadingId = null;
 let scrollSpyFrame = null;
@@ -68,7 +70,7 @@ const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const mobileLayout = window.matchMedia("(max-width: 820px)");
 
 function persistReadingPreferences() {
-  savePreferences({ theme: themeMode, fontSize: readingFontSize, lineWidth: readingWidth, sidebarWidth });
+  savePreferences({ theme: themeMode, fontSize: readingFontSize, gutter: readingGutter, sidebarWidth });
 }
 
 function applySidebarWidth() {
@@ -78,14 +80,13 @@ function applySidebarWidth() {
 }
 
 function applyReadingPreferences(options = {}) {
-  const maxWidth = readingWidth === "compact" ? 760 : 812;
   document.documentElement.style.setProperty("--reading-font-size", `${readingFontSize}px`);
   document.documentElement.style.setProperty("--code-font-size", `${Math.max(readingFontSize - 2, 13)}px`);
-  document.documentElement.style.setProperty("--reading-max-width", `${maxWidth}px`);
+  document.documentElement.style.setProperty("--reading-gutter", `${readingGutter}px`);
   elements.fontSizeSlider.value = String(readingFontSize);
   elements.fontSizeValue.textContent = `${readingFontSize} px`;
   elements.fontSizeButton.setAttribute("aria-label", `调整正文字号，当前 ${readingFontSize}px`);
-  elements.widthButton.setAttribute("aria-label", `当前${readingWidth === "compact" ? "紧凑" : "舒适"}行宽，点击切换`);
+  elements.widthButton.setAttribute("aria-label", `当前留白 ${readingGutter}px，点击切换`);
   elements.widthButton.title = elements.widthButton.getAttribute("aria-label");
   persistReadingPreferences();
   if (options.rerender !== false && store.activeTab && elements.article.querySelector(".diagram-block")) {
@@ -566,8 +567,11 @@ document.addEventListener("click", (event) => {
   }
 });
 
+const GUTTER_STEPS = [32, 70, 120];
+
 elements.widthButton.addEventListener("click", () => {
-  readingWidth = readingWidth === "compact" ? "comfortable" : "compact";
+  const index = GUTTER_STEPS.indexOf(readingGutter);
+  readingGutter = GUTTER_STEPS[(index + 1) % GUTTER_STEPS.length];
   applyReadingPreferences({ rerender: false });
 });
 

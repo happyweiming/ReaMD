@@ -2,7 +2,21 @@ import { postNativeMessage } from "./native-bridge.js";
 
 const STORAGE_KEY = "md-reader.preferences.v1";
 const THEMES = new Set(["system", "light", "dark", "sepia"]);
-const WIDTHS = new Set(["compact", "comfortable"]);
+const GUTTERS = [32, 70, 120];
+export const GUTTER_DEFAULT = 70;
+
+export function clampGutter(value) {
+  const gutter = Math.round(Number(value));
+  return GUTTERS.includes(gutter) ? gutter : GUTTER_DEFAULT;
+}
+
+function migrateGutter(stored) {
+  if (stored.readingGutter !== undefined && stored.readingGutter !== null) {
+    return clampGutter(stored.readingGutter);
+  }
+  if (stored.lineWidth === "compact") return 32;
+  return GUTTER_DEFAULT;
+}
 export const SIDEBAR_WIDTH_MIN = 180;
 export const SIDEBAR_WIDTH_MAX = 480;
 export const SIDEBAR_WIDTH_DEFAULT = 232;
@@ -17,7 +31,7 @@ export function clampSidebarWidth(value) {
 }
 
 export function loadPreferences() {
-  const defaults = { fontSize: 17, lineWidth: "comfortable", theme: "system", sidebarWidth: SIDEBAR_WIDTH_DEFAULT };
+  const defaults = { fontSize: 17, gutter: GUTTER_DEFAULT, theme: "system", sidebarWidth: SIDEBAR_WIDTH_DEFAULT };
   try {
     const stored = window.mdReaderNative?.preferences ?? JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
     if (!stored || typeof stored !== "object") {
@@ -27,7 +41,7 @@ export function loadPreferences() {
       fontSize: Number.isInteger(stored.fontSize) && stored.fontSize >= 15 && stored.fontSize <= 24
         ? stored.fontSize
         : defaults.fontSize,
-      lineWidth: WIDTHS.has(stored.lineWidth) ? stored.lineWidth : defaults.lineWidth,
+      gutter: migrateGutter(stored),
       theme: THEMES.has(stored.theme) ? stored.theme : defaults.theme,
       sidebarWidth: clampSidebarWidth(stored.sidebarWidth),
     };
