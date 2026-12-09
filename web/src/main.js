@@ -61,6 +61,9 @@ let scrollSpyFrame = null;
 let searchTimer = null;
 let diagramPreferenceTimer = null;
 let pendingReloadDocumentID = null;
+const HEADING_ACTIVATION_OFFSET = 96;
+const HEADING_NAVIGATION_LOCK_MS = 400;
+let headingNavigationTimer = null;
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const mobileLayout = window.matchMedia("(max-width: 820px)");
 
@@ -274,18 +277,21 @@ function setCurrentHeading(id, options = {}) {
 }
 
 function updateCurrentHeadingFromScroll() {
+  if (headingNavigationTimer !== null) {
+    return;
+  }
   const tab = store.activeTab;
   if (!tab || tab.headings.length === 0) {
     return;
   }
-  const activationTop = elements.readerScroll.getBoundingClientRect().top + 96;
+  const activationTop = elements.readerScroll.getBoundingClientRect().top + HEADING_ACTIVATION_OFFSET;
   let currentHeading = tab.headings[0];
   for (const heading of tab.headings) {
     const target = document.getElementById(heading.id);
     if (!target || !elements.article.contains(target)) {
       continue;
     }
-    if (target.getBoundingClientRect().top <= activationTop) {
+    if (target.getBoundingClientRect().top <= activationTop + 1) {
       currentHeading = heading;
     } else {
       break;
@@ -304,9 +310,20 @@ function scheduleScrollSpy() {
   });
 }
 
+function releaseHeadingNavigation() {
+  if (headingNavigationTimer === null) {
+    return;
+  }
+  clearTimeout(headingNavigationTimer);
+  headingNavigationTimer = null;
+  updateCurrentHeadingFromScroll();
+}
+
 function navigateToHeading(id) {
   const target = document.getElementById(id);
   if (target && elements.article.contains(target)) {
+    clearTimeout(headingNavigationTimer);
+    headingNavigationTimer = setTimeout(releaseHeadingNavigation, HEADING_NAVIGATION_LOCK_MS);
     target.scrollIntoView({ block: "start", behavior: "instant" });
     setCurrentHeading(id, { scrollOutline: true });
     closeMobileSidebar();
@@ -391,6 +408,8 @@ async function renderActiveDocument() {
   elements.reloadButton.disabled = !tab?.documentID;
   diagramDialog.close();
   displayedHeadingId = null;
+  clearTimeout(headingNavigationTimer);
+  headingNavigationTimer = null;
   if (scrollSpyFrame !== null) {
     cancelAnimationFrame(scrollSpyFrame);
     scrollSpyFrame = null;
@@ -765,6 +784,8 @@ elements.fileInput.addEventListener("change", async () => {
   await openFiles(elements.fileInput.files);
   elements.fileInput.value = "";
 });
+
+elements.readerScroll.addEventListener("scrollend", releaseHeadingNavigation);
 
 elements.readerScroll.addEventListener("scroll", () => {
   if (store.activeTab) {
