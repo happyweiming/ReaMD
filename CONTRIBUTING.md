@@ -3,7 +3,6 @@
 ## Development
 
 - macOS: use `./scripts/build-mac-dmg.sh` with Swift and Xcode or Command Line Tools.
-- Windows: use .NET 10 SDK and run `dotnet test windows/ReaMD.Tests/ReaMD.Tests.csproj` before publishing.
 - Shared rendering changes live in `web/`; both native shells use those assets.
 
 ## Guidelines
@@ -15,11 +14,10 @@
 
 ## Release
 
-Create a `v*` tag after review. The prepare workflow builds and signs both platforms, generates update manifests and checksums, then creates a Draft Release. After the Windows and macOS update tests pass, run the `Publish approved ReaMD release` workflow through the `production` environment approval gate.
+Create a `v*` tag after review. The prepare workflow builds and signs the macOS DMG and generates checksums, then creates a Draft Release. Run the `Publish approved ReaMD release` workflow through the `production` environment approval gate.
 
 Update signing secrets:
 
-- `WINDOWS_UPDATE_SIGNING_PRIVATE_KEY` is an OpenSSL Ed25519 PEM private key; its public key is embedded in the Windows app.
 - macOS production releases also require Developer ID certificate secrets and notarization credentials configured before the release workflow can pass.
 
-Protect `main` with required pull-request review and the `Build Windows app / Run Windows unit tests` and `Diagnose macOS app / Build and launch app` status checks. Dependabot and secret scanning should remain enabled.
+Protect `main` with required pull-request review and the `diagnose-app` status check. Dependabot and secret scanning should remain enabled.
