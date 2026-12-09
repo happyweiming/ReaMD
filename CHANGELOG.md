@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.7
 
 ### Added
+
+- Windows deprecation notice: 0.2.7 is the final Windows build; later releases are macOS only.
 
 - Adaptive reading width: the text column now fills the window minus a fixed gutter (32 / 70 / 120px, default 70) instead of being capped at 812px. The status-bar width button cycles the gutter.
 - Font presets: reader (default, matching the Markdown Reader extension), system, sans, serif and rounded, selectable from a status-bar popover and persisted on both platforms. Only system-installed fonts are used; no font files are bundled or fetched.
