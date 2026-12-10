@@ -45,6 +45,11 @@ function showDiagramError(pre, title, detail = "") {
   container.replaceChildren(error);
 }
 
+function readingFontFamily() {
+  return getComputedStyle(document.documentElement).getPropertyValue("--font-reading").trim()
+    || "-apple-system, BlinkMacSystemFont, sans-serif";
+}
+
 function mermaidConfig() {
   const mode = document.documentElement.dataset.theme;
   const dark = mode === "dark";
@@ -103,7 +108,7 @@ function mermaidConfig() {
       padding: 18,
     },
     themeVariables: {
-      fontFamily: "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif",
+      fontFamily: readingFontFamily(),
       fontSize: `${Math.max(readingFontSize - 1, 13)}px`,
       ...palette,
     },
@@ -235,7 +240,7 @@ async function renderDiagrams(root, isCurrent, cache = null) {
 
   const mode = document.documentElement.dataset.theme;
   const fontSize = Number.parseFloat(document.documentElement.style.getPropertyValue("--reading-font-size")) || 17;
-  const cacheKey = `${mode}:${fontSize}`;
+  const cacheKey = `${mode}:${fontSize}:${readingFontFamily()}`;
   if (cache && cache.key !== cacheKey) {
     cache.key = cacheKey;
     cache.fragments.clear();

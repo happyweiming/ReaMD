@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- Table text now follows the reading font size instead of being pinned to 14px, and the narrow-screen layout no longer overrides the chosen font size with a hardcoded 15px.
+- Mermaid diagrams now use the selected font preset and re-render when it changes; the diagram cache key includes the font stack so a font switch is no longer served from a stale cache.
+
 ### Removed
 
 - Windows support. 0.2.7 is the final Windows build and its release assets remain available; this repository no longer builds, tests or distributes Windows packages. Removed: the `windows/` sources and tests, `windows-app` and `windows-update-test` workflows, Windows jobs and asset assertions in the release pipelines, the Windows update manifest generator, NuGet dependency updates, and Windows sections in the docs.
