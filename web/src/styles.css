@@ -656,7 +656,7 @@ svg {
   overflow-x: auto;
   border-spacing: 0;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: max(13px, calc(var(--reading-font-size) - 2px));
 }
 
 .markdown-body th,
@@ -1095,7 +1095,6 @@ svg {
 
   .markdown-body {
     padding: 28px 20px 64px;
-    font-size: 15px;
   }
 
   .markdown-body h1 { font-size: 1.75em; }

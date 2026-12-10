@@ -596,7 +596,7 @@ function renderFontFamilyOptions() {
     option.append(name, sample);
     option.addEventListener("click", () => {
       readingFontFamily = preset.id;
-      applyReadingPreferences({ rerender: false });
+      applyReadingPreferences({ deferDiagrams: true });
       renderFontFamilyOptions();
     });
     elements.fontFamilyList.append(option);
