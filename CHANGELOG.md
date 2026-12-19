@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.9
+
+### Fixed
+
+- Mermaid node labels are no longer clipped: labels render as SVG text (`htmlLabels: false`) instead of foreignObject HTML, so long Chinese/English labels wrap completely and short labels no longer overflow. Removed the post-mount `font-weight` and paragraph-margin overrides that disagreed with mermaid's measurement styles.
+- The SVG style sanitiser now recurses into nested CSS rules and preserves `@keyframes`, the `animation` shorthand and `stroke-dashoffset`, so mermaid edge animations survive sanitisation instead of being silently dropped.
+- The diagram cache is keyed by a hash of the diagram source instead of its position, so reloading or editing a document can no longer serve a stale or wrong diagram from cache.
+- The global `svg` icon rule is scoped to UI icon selectors and no longer leaks into mermaid diagrams and their measurement SVGs.
+- Mermaid parse errors go through the app's error block only (`setParseErrorHandler` + `suppressErrorRendering`), without mermaid's own error rendering.
+
+### Changed
+
+- All mermaid diagram types now render (sequence, class, state, gantt, pie, …), including diagrams prefixed with frontmatter or `%%{init}%%` directives; the flowchart-only gate and its outdated "Web 0.1" message are gone.
+
+### Added
+
+- Guidance in the README, built-in sample and acceptance doc for escaping literal `<` / `>` in mermaid labels with the `#lt;` / `#gt;` entities.
+
 ## 0.2.8
 
 ### Fixed
