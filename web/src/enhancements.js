@@ -96,12 +96,17 @@ function mermaidConfig() {
   return {
     startOnLoad: false,
     securityLevel: "strict",
-    htmlLabels: true,
+    // SVG text labels: foreignObject HTML labels get clipped when the app's
+    // post-mount styles differ from mermaid's measurement styles, and mermaid
+    // 11.12.0's wrap switch (width === wrappingWidth) misses fractional widths.
+    // SVG labels wrap via splitLineToFitWidth (CJK included) and measure with getBBox.
+    htmlLabels: false,
+    suppressErrorRendering: true,
     theme: "base",
     darkMode: dark,
     flowchart: {
       useMaxWidth: true,
-      htmlLabels: true,
+      htmlLabels: false,
       curve: "basis",
       nodeSpacing: 56,
       rankSpacing: 64,
@@ -116,13 +121,14 @@ function mermaidConfig() {
 }
 
 const DIAGRAM_STYLE_PROPERTIES = new Set([
-  "fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin",
+  "fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin",
   "opacity", "color", "font-family", "font-size", "font-weight", "font-style",
   "text-anchor", "dominant-baseline", "visibility", "display", "marker-end", "marker-start",
   "marker-width", "marker-height", "refx", "refy", "orient", "overflow", "vector-effect",
   "paint-order", "rx", "ry", "letter-spacing", "line-height", "white-space", "text-align",
   "max-width", "min-width", "width", "height", "padding", "margin", "background-color",
   "vertical-align", "overflow-wrap", "word-break", "box-sizing", "border-radius",
+  "animation",
 ]);
 
 function isSafeDiagramStyleValue(value) {
@@ -131,6 +137,54 @@ function isSafeDiagramStyleValue(value) {
     return false;
   }
   return !/(expression|javascript:|@import|behavior:|-moz-binding|var\()/.test(normalized);
+}
+
+function safeStyleDeclarations(style) {
+  const declarations = [];
+  for (const property of style) {
+    const value = style.getPropertyValue(property);
+    if (DIAGRAM_STYLE_PROPERTIES.has(property) && isSafeDiagramStyleValue(value)) {
+      declarations.push(`${property}:${value}`);
+    }
+  }
+  // `animation` is a shorthand: CSSOM iteration yields its longhands (none of
+  // which are whitelisted), so emit the shorthand explicitly to keep mermaid's
+  // edge animations (`animation: dash …`) alive alongside their @keyframes.
+  const animation = style.getPropertyValue("animation");
+  if (animation && isSafeDiagramStyleValue(animation)) {
+    declarations.push(`animation:${animation}`);
+  }
+  return declarations;
+}
+
+// Nested style rules inherit their parent's #rootId scope, so they are kept
+// when the ancestor selector passed the scope check (mermaid 11.12 emits
+// nested rules such as `.edgeLabel { p {…} rect {…} }`).
+function sanitizeDiagramRule(rule, rootId, scoped) {
+  if (rule.type === CSSRule.STYLE_RULE) {
+    if (!scoped) {
+      const selectors = rule.selectorText.split(",");
+      if (!selectors.every((selector) => selector.includes(`#${rootId}`))) return "";
+    }
+    const declarations = safeStyleDeclarations(rule.style);
+    let nested = "";
+    for (const child of rule.cssRules ?? []) {
+      nested += sanitizeDiagramRule(child, rootId, true);
+    }
+    if (declarations.length === 0 && nested.length === 0) return "";
+    return `${rule.selectorText}{${declarations.join(";")}${nested}}`;
+  }
+  if (rule.type === CSSRule.KEYFRAMES_RULE) {
+    const frames = [];
+    for (const frame of rule.cssRules) {
+      const declarations = safeStyleDeclarations(frame.style);
+      if (declarations.length > 0) {
+        frames.push(`${frame.keyText}{${declarations.join(";")}}`);
+      }
+    }
+    return frames.length > 0 ? `@keyframes ${rule.name}{${frames.join("")}}` : "";
+  }
+  return "";
 }
 
 function sanitizeDiagramStyles(fragment, rootId) {
@@ -151,18 +205,9 @@ function sanitizeDiagramStyles(fragment, rootId) {
 
     const safeRules = [];
     for (const rule of sheet.cssRules) {
-      if (rule.type !== CSSRule.STYLE_RULE) continue;
-      const selectors = rule.selectorText.split(",");
-      if (!selectors.every((selector) => selector.includes(`#${rootId}`))) continue;
-      const declarations = [];
-      for (const property of rule.style) {
-        const value = rule.style.getPropertyValue(property);
-        if (DIAGRAM_STYLE_PROPERTIES.has(property) && isSafeDiagramStyleValue(value)) {
-          declarations.push(`${property}:${value}`);
-        }
-      }
-      if (declarations.length > 0) {
-        safeRules.push(`${rule.selectorText}{${declarations.join(";")}}`);
+      const serialized = sanitizeDiagramRule(rule, rootId, false);
+      if (serialized) {
+        safeRules.push(serialized);
       }
     }
     if (safeRules.length === 0) {
@@ -219,22 +264,20 @@ function addDiagramExpandButton(container) {
   container.append(button);
 }
 
+// FNV-1a over the diagram source (plus its length) so the cache survives
+// diagram reordering/insertion on reload; index keys could serve stale diagrams.
+function diagramSourceKey(source) {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < source.length; index += 1) {
+    hash ^= source.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `${hash.toString(16)}:${source.length}`;
+}
+
 async function renderDiagrams(root, isCurrent, cache = null) {
   const diagrams = [...root.querySelectorAll("pre.mermaid")];
   if (diagrams.length === 0) {
-    return null;
-  }
-
-  const supported = [];
-  for (const pre of diagrams) {
-    const source = pre.textContent;
-    if (/^\s*(flowchart|graph)\b/i.test(source)) {
-      supported.push(pre);
-    } else {
-      showDiagramError(pre, "暂不支持此 Mermaid 图表类型；Web 0.1 仅支持流程图");
-    }
-  }
-  if (supported.length === 0) {
     return null;
   }
 
@@ -247,14 +290,15 @@ async function renderDiagrams(root, isCurrent, cache = null) {
   }
 
   const pending = [];
-  for (const [index, pre] of supported.entries()) {
+  for (const pre of diagrams) {
     const container = pre.closest(".diagram-block") ?? pre;
-    const cached = cache?.fragments.get(index);
+    const sourceKey = diagramSourceKey(pre.textContent);
+    const cached = cache?.fragments.get(sourceKey);
     if (cached) {
       container.replaceChildren(cached.cloneNode(true));
       addDiagramExpandButton(container);
     } else {
-      pending.push({ index, pre, container });
+      pending.push({ sourceKey, pre, container });
     }
   }
   if (pending.length === 0) {
@@ -267,7 +311,13 @@ async function renderDiagrams(root, isCurrent, cache = null) {
       return null;
     }
     window.mermaid.initialize(mermaidConfig());
-    for (const { index, pre, container } of pending) {
+    // The app shows its own error block; keep mermaid from logging/handling
+    // parse errors itself. render() still rejects, so the catch below runs.
+    window.mermaid.setParseErrorHandler(() => {});
+    // No diagram-type gate: mermaid detects the type itself (including
+    // frontmatter and %%{init}%% directives); unsupported or invalid input
+    // falls into the per-diagram error block below.
+    for (const { sourceKey, pre, container } of pending) {
       const source = pre.textContent;
       try {
         const result = await window.mermaid.render(`diagram-${createId()}`, source);
@@ -275,11 +325,11 @@ async function renderDiagrams(root, isCurrent, cache = null) {
           return null;
         }
         const fragment = sanitizeDiagramSvg(result.svg);
-        cache?.fragments.set(index, fragment.cloneNode(true));
+        cache?.fragments.set(sourceKey, fragment.cloneNode(true));
         container.replaceChildren(fragment);
         addDiagramExpandButton(container);
       } catch (error) {
-        showDiagramError(pre, "Mermaid 流程图解析失败", error.message);
+        showDiagramError(pre, "Mermaid 图表解析失败", error.message);
       }
     }
   } catch (error) {

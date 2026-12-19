@@ -11,7 +11,7 @@ ReaMD is a lightweight, read-only Markdown reader for **macOS (Apple Silicon)**.
 - Manual reload of the current file without resetting other tabs (`Cmd/Ctrl+R`)
 - Table of contents with scroll tracking
 - In-document keyword search
-- Mermaid `flowchart` / `graph` preview and zoom
+- Mermaid diagram preview and zoom (flowchart, sequence, class, state, and more)
 - Text color and highlight rendering
 - Relative images restricted to authorized document folders
 - Light, dark, and sepia themes, adjustable reading width and font size
@@ -49,7 +49,7 @@ does this automatically when the `MACOS_DEVELOPER_ID_*` and `NOTARY_*` secrets a
 ## Limits and privacy
 
 - Markdown files and individual local images are limited to **20 MiB**.
-- Mermaid support currently covers `flowchart` and `graph`.
+- Mermaid renders all diagram types bundled with mermaid 11.12.0. To show a literal `<` or `>` inside a node label, use the `#lt;` / `#gt;` entities; raw `<angle>` is treated as an HTML tag and dropped.
 - A single-file selection grants access to that file. Choose **Open Folder** when relative images need access to the containing folder.
 - WebContent/process recovery restores open documents, not transient search terms or scroll positions.
 - macOS DMGs are distributed per release; there is no macOS in-app updater. Ad-hoc test builds are for diagnostics and CI only.
@@ -61,7 +61,7 @@ MIT. Third-party rendering dependencies and their licenses are listed in `web/ve
 
 ---
 
-ReaMD 是一个本地、只读、轻量的 Markdown 阅读器，支持 macOS（Apple Silicon）。支持多标签、目录、关键词搜索、Mermaid 流程图、差异化文本、主题、字号与字体调节。
+ReaMD 是一个本地、只读、轻量的 Markdown 阅读器，支持 macOS（Apple Silicon）。支持多标签、目录、关键词搜索、Mermaid 图表、差异化文本、主题、字号与字体调节。
 
 Windows 支持止于 0.2.7，最后一版可在 [v0.2.7 发布页](https://github.com/happyweiming/ReaMD/releases/tag/v0.2.7) 获取，此后不再更新。
 
