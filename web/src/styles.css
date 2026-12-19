@@ -41,7 +41,11 @@ a:focus-visible,
   outline-offset: 2px;
 }
 
-svg {
+/* UI icons only — a bare `svg` selector would leak into mermaid diagrams
+   and their measurement SVGs, hiding fills and distorting strokes. */
+.icon-button svg,
+.status-action svg,
+.find-bar > svg {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -744,16 +748,8 @@ svg {
   ry: 8px;
 }
 
-.diagram-block .mermaid-svg .node .label {
-  font-weight: 500;
-}
-
 .diagram-block .mermaid-svg .edgePath path {
   stroke-width: 1.4px;
-}
-
-.mermaid-svg foreignObject p {
-  margin: 0;
 }
 
 .diagram-error {
