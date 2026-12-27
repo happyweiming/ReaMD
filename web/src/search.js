@@ -1,6 +1,6 @@
 const searchCache = new WeakMap();
 const blockBoundary = "p, div, section, article, header, footer, aside, h1, h2, h3, h4, h5, h6, pre, blockquote, li, th, td, dt, dd, figure, figcaption, details, summary";
-const excluded = "script, style, svg, .mermaid, .diagram-expand-button, br, hr, img, input";
+const excluded = "script, style, svg, .mermaid, .diagram-toolbar, br, hr, img, input";
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&");

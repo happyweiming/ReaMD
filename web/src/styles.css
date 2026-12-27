@@ -719,9 +719,10 @@ a:focus-visible,
 }
 
 .diagram-block {
+  position: relative;
+  min-width: 0;
   margin: 0 0 24px;
-  padding: 24px 20px;
-  overflow-x: auto;
+  padding: 0 12px 14px;
   border: 1px solid var(--diagram-border);
   border-radius: var(--radius-large);
   background: var(--diagram-bg);
@@ -730,17 +731,34 @@ a:focus-visible,
 .diagram-block pre.mermaid {
   margin: 0;
   padding: 0;
-  overflow: visible;
+  overflow: auto;
   border: 0;
   background: transparent;
   text-align: center;
 }
 
-.diagram-block svg {
+.diagram-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 6px;
+}
+
+.diagram-scroll.can-pan,
+.diagram-viewport {
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.diagram-scroll > svg {
   display: block;
   max-width: 100%;
   height: auto;
   margin: 0 auto;
+}
+
+.diagram-scroll.fit-width > svg {
+  max-width: 100% !important;
 }
 
 .diagram-block .mermaid-svg .node rect {
@@ -750,6 +768,19 @@ a:focus-visible,
 
 .diagram-block .mermaid-svg .edgePath path {
   stroke-width: 1.4px;
+}
+
+/* Keep connectors behind the labels without changing Mermaid's text metrics. */
+.mermaid-svg .edgeLabel rect.background {
+  opacity: 1 !important;
+  fill: var(--diagram-bg) !important;
+}
+
+.mermaid-svg .edgeLabel text {
+  paint-order: stroke fill;
+  stroke: var(--diagram-bg) !important;
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 .diagram-error {
@@ -828,34 +859,46 @@ a:focus-visible,
 :root[data-theme="dark"] .hljs-variable,
 :root[data-theme="dark"] .hljs-template-variable { color: #d9bd72; }
 
-.diagram-block {
-  position: relative;
+.diagram-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0 -8px 6px;
+  padding: 6px;
+  border-radius: var(--radius-medium);
+  background: var(--diagram-bg);
+  font: 13px/1.4 var(--font-ui);
+  letter-spacing: normal;
 }
 
-.diagram-expand-button {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
+.diagram-pan-hint {
+  margin-right: auto;
+  color: var(--text-tertiary);
+}
+
+.diagram-toolbar button {
+  min-height: 30px;
+  padding: 4px 10px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-small);
-  background: var(--bg-chrome);
+  background: var(--bg-content);
   color: var(--text-secondary);
-  opacity: 0;
 }
 
-.diagram-block:hover .diagram-expand-button,
-.diagram-expand-button:focus-visible {
-  opacity: 1;
+.diagram-toolbar .diagram-expand-button {
+  color: var(--accent);
 }
 
-.diagram-expand-button:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+.diagram-toolbar button:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .diagram-dialog {
@@ -888,7 +931,7 @@ a:focus-visible,
 
 .diagram-dialog-title {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -898,17 +941,37 @@ a:focus-visible,
   gap: 4px;
 }
 
-.diagram-viewport {
-  width: 100%;
-  height: calc(100dvh - 92px);
-  overflow: auto;
-  background: var(--diagram-bg);
-  cursor: grab;
+.diagram-dialog-actions .status-action {
+  min-width: 32px;
+  min-height: 32px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
+#diagram-zoom-in,
+#diagram-zoom-out {
+  font-size: 20px;
+}
+
+#diagram-zoom-reset {
+  min-width: 60px;
+}
+
+#diagram-zoom-fit {
+  color: var(--accent);
+}
+
+.diagram-viewport {
+  width: 100%;
+  height: calc(100% - 44px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--diagram-bg);
+}
+
+.diagram-scroll.is-panning,
 .diagram-viewport.is-panning {
   cursor: grabbing;
-  user-select: none;
 }
 
 .diagram-canvas {
@@ -927,9 +990,14 @@ a:focus-visible,
   max-width: none !important;
 }
 
-@media (hover: none) {
-  .diagram-expand-button {
-    opacity: 0.72;
+@media (max-width: 480px) {
+  .diagram-pan-hint,
+  .diagram-dialog-title {
+    display: none;
+  }
+
+  .diagram-dialog-toolbar {
+    justify-content: center;
   }
 }
 
@@ -981,6 +1049,7 @@ a:focus-visible,
 .sample-list,
 .tab-list,
 .markdown-body pre,
+.diagram-scroll,
 .diagram-viewport {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
@@ -991,6 +1060,7 @@ a:focus-visible,
 .sample-list::-webkit-scrollbar,
 .tab-list::-webkit-scrollbar,
 .markdown-body pre::-webkit-scrollbar,
+.diagram-scroll::-webkit-scrollbar,
 .diagram-viewport::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -1001,6 +1071,7 @@ a:focus-visible,
 .sample-list::-webkit-scrollbar-track,
 .tab-list::-webkit-scrollbar-track,
 .markdown-body pre::-webkit-scrollbar-track,
+.diagram-scroll::-webkit-scrollbar-track,
 .diagram-viewport::-webkit-scrollbar-track {
   background: transparent;
 }
@@ -1010,6 +1081,7 @@ a:focus-visible,
 .sample-list::-webkit-scrollbar-thumb,
 .tab-list::-webkit-scrollbar-thumb,
 .markdown-body pre::-webkit-scrollbar-thumb,
+.diagram-scroll::-webkit-scrollbar-thumb,
 .diagram-viewport::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
   border-radius: 3px;
@@ -1020,6 +1092,7 @@ a:focus-visible,
 .sample-list::-webkit-scrollbar-thumb:hover,
 .tab-list::-webkit-scrollbar-thumb:hover,
 .markdown-body pre::-webkit-scrollbar-thumb:hover,
+.diagram-scroll::-webkit-scrollbar-thumb:hover,
 .diagram-viewport::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
 }

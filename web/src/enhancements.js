@@ -1,4 +1,5 @@
 import { createId } from "./ids.js";
+import { mountDiagram } from "./diagram-view.js";
 
 const scriptLoaders = new Map();
 
@@ -114,7 +115,7 @@ function mermaidConfig() {
     },
     themeVariables: {
       fontFamily: readingFontFamily(),
-      fontSize: `${Math.max(readingFontSize - 1, 13)}px`,
+      fontSize: `${readingFontSize}px`,
       ...palette,
     },
   };
@@ -245,23 +246,14 @@ function sanitizeDiagramSvg(svg) {
     RETURN_DOM_FRAGMENT: true,
   });
   const svgElement = fragment.querySelector("svg");
-  sanitizeDiagramStyles(fragment, svgElement?.id ?? "");
+  if (!svgElement) throw new Error("Mermaid 未生成可显示的 SVG 图表");
+  sanitizeDiagramStyles(fragment, svgElement.id);
   sanitizeDiagramStyleAttributes(fragment);
-  svgElement?.classList.add("mermaid-svg");
+  svgElement.classList.add("mermaid-svg");
   for (const image of fragment.querySelectorAll("image")) {
     image.remove();
   }
   return fragment;
-}
-
-function addDiagramExpandButton(container) {
-  const button = document.createElement("button");
-  button.className = "diagram-expand-button";
-  button.type = "button";
-  button.textContent = "⛶";
-  button.setAttribute("aria-label", "放大 Mermaid 图表");
-  button.title = "放大图表";
-  container.append(button);
 }
 
 // FNV-1a over the diagram source (plus its length) so the cache survives
@@ -334,8 +326,7 @@ async function renderDiagrams(root, isCurrent, cache = null) {
     usedKeys.add(sourceKey);
     const cached = cache?.fragments.get(sourceKey);
     if (cached) {
-      container.replaceChildren(cached.cloneNode(true));
-      addDiagramExpandButton(container);
+      mountDiagram(container, cached.cloneNode(true));
     } else {
       pending.push({ sourceKey, pre, container });
     }
@@ -368,8 +359,7 @@ async function renderDiagrams(root, isCurrent, cache = null) {
         }
         const fragment = sanitizeDiagramSvg(result.svg);
         cache?.fragments.set(sourceKey, fragment.cloneNode(true));
-        container.replaceChildren(fragment);
-        addDiagramExpandButton(container);
+        mountDiagram(container, fragment);
       } catch (error) {
         if (!isCurrent()) return null;
         showDiagramError(pre, "Mermaid 图表解析失败", error.message);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.11
+
+### Changed
+
+- Mermaid flowcharts and state diagrams use the reading font size. Drag wide diagrams horizontally or choose Fit Width to see all branches. Edge labels have an opaque background for legibility.
+- Double-click a diagram to enlarge the selected area at 125%. Switch between the full diagram and the reading view, zoom with the keyboard, and press Escape to return to the same position in the document.
+
 ## 0.2.10
 
 ### Fixed

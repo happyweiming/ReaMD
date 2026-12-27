@@ -582,6 +582,10 @@ async function openFiles(files) {
 }
 
 function changeReadingFontSize(delta) {
+  if (diagramDialog.isOpen()) {
+    diagramDialog.zoomByStep(delta);
+    return;
+  }
   const nextSize = Math.min(Math.max(readingFontSize + delta, 15), 24);
   if (nextSize === readingFontSize) {
     return;
@@ -785,6 +789,7 @@ elements.searchPrevious.addEventListener("click", () => moveSearch(-1));
 elements.searchClose.addEventListener("click", closeSearch);
 
 window.addEventListener("keydown", (event) => {
+  if (diagramDialog.isOpen()) return;
   if (event.key === "Escape" && !elements.fontFamilyPopover.hidden) {
     event.preventDefault();
     setFontFamilyPopoverOpen(false);
@@ -824,10 +829,17 @@ window.addEventListener("keydown", (event) => {
   }
 });
 
+elements.article.addEventListener("dblclick", (event) => {
+  const scroll = event.target.closest(".diagram-scroll");
+  if (scroll && !event.target.closest("a")) {
+    diagramDialog.open(scroll.querySelector("svg.mermaid-svg"), event);
+  }
+});
+
 elements.article.addEventListener("click", (event) => {
   const expandButton = event.target.closest(".diagram-expand-button");
   if (expandButton) {
-    const svg = expandButton.closest(".diagram-block")?.querySelector("svg");
+    const svg = expandButton.closest(".diagram-block")?.querySelector("svg.mermaid-svg");
     if (svg) {
       diagramDialog.open(svg);
     }
@@ -953,6 +965,10 @@ window.mdReaderToggleSidebar = () => elements.sidebarToggle.click();
 window.mdReaderReloadDocument = reloadActiveDocument;
 window.mdReaderChangeFontSize = changeReadingFontSize;
 window.mdReaderResetFontSize = () => {
+  if (diagramDialog.isOpen()) {
+    diagramDialog.zoomByStep(0);
+    return;
+  }
   readingFontSize = 17;
   applyReadingPreferences();
 };

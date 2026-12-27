@@ -92,9 +92,11 @@ struct ReaderChecks {
         check(get("article h1").textContent === "Content", "background reload keeps focus");
 
         const diagram = code => "```mermaid\n" + code + "\n```\n\n";
+        const chain = Array.from({length: 22}, (_, i) => "A" + i + "[确认订单" + i + "]").join(" --> ");
         openDoc("diagrams.md", diagram("flowchart TD\nA[开始(入口)] -->|同意(通过)| B{继续?}")
           + diagram("graph TD\nA -->")
-          + diagram("stateDiagram-v2\n[*] --> 开始\n开始 --> 完成 : 确认\n完成 --> [*]"));
+          + diagram("stateDiagram-v2\n[*] --> 开始\n开始 --> 完成 : 确认\n完成 --> [*]")
+          + diagram("flowchart LR\n" + chain));
         while (get("pre.mermaid")) await wait(100);
         const blocks = [...document.querySelectorAll(".diagram-block")];
         check(blocks[0].querySelector("svg")?.textContent.includes("开始(入口)"), "flowchart labels");
@@ -108,6 +110,33 @@ struct ReaderChecks {
         check(width > 0 && svg.getBoundingClientRect().width > width, "diagram zoom");
         get("#diagram-dialog-close").click();
         check(blocks[2].contains(svg), "diagram restored");
+
+        const wide = blocks[3];
+        const scroll = wide.querySelector(".diagram-scroll");
+        const label = wide.querySelector("svg .node text");
+        const fontSize = () => parseFloat(getComputedStyle(label).fontSize) * label.getScreenCTM().a;
+        const reader = get("#reader-scroll");
+        check(Math.abs(fontSize() - 17) < 0.1, "diagram matches reading font size");
+        check(scroll.scrollWidth > scroll.clientWidth && reader.scrollWidth === reader.clientWidth,
+          "overflow stays inside the diagram");
+        scroll.scrollLeft = 175;
+        wide.querySelector(".diagram-fit-button").click();
+        check(scroll.scrollWidth <= scroll.clientWidth + 1, "fit inline width");
+        wide.querySelector(".diagram-fit-button").click();
+        check(Math.abs(scroll.scrollLeft - 175) <= 1, "restore horizontal position");
+        const readerTop = reader.scrollTop;
+        wide.querySelector(".diagram-expand-button").click();
+        check(Math.abs(fontSize() - 17 * 1.25) < 0.1, "readable zoom on open");
+        const viewport = get("#diagram-viewport");
+        get("#diagram-zoom-fit").click();
+        check(viewport.scrollWidth <= viewport.clientWidth + 1, "fit a very wide diagram below 25%");
+        get("#diagram-zoom-fit").click();
+        check(get("#diagram-zoom-reset").textContent === "125%", "return to reading scale");
+        window.mdReaderChangeFontSize(1);
+        check(get("#diagram-zoom-reset").textContent === "150%", "native shortcut zooms diagram");
+        get("#diagram-dialog-close").click();
+        check(Math.abs(fontSize() - 17) < 0.1 && Math.abs(scroll.scrollLeft - 175) <= 1
+          && Math.abs(reader.scrollTop - readerTop) <= 1, "close restores diagram and document position");
         return true;
         """#, contentWorld: .page) as? Bool
         precondition(passed == true, "Reader checks did not complete")
