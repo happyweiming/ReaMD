@@ -37,7 +37,7 @@ enum DocumentError: LocalizedError {
 @MainActor
 final class MainWindowController: NSWindowController {
     private let assetSchemeHandler = WebAssetSchemeHandler()
-    private var pendingDocuments: [NativeDocument] = []
+    private var pendingDocuments: [(document: NativeDocument, isReload: Bool)] = []
     private var openedDocuments: [String: NativeDocument] = [:]
     private var loadingDocumentIDs: Set<String> = []
     private var securityScopes: [String: (url: URL, references: Int)] = [:]
@@ -106,12 +106,14 @@ final class MainWindowController: NSWindowController {
         }
     }
 
-    private func loadDocuments(_ urls: [URL], folderURL: URL?) async {
+    private func loadDocuments(_ urls: [URL], folderURL: URL?, isReload: Bool = false) async {
         for url in urls {
             let documentID = canonicalDocumentID(for: url)
             guard !loadingDocumentIDs.contains(documentID) else { continue }
             loadingDocumentIDs.insert(documentID)
+            defer { loadingDocumentIDs.remove(documentID) }
             let isNewDocument = openedDocuments[documentID] == nil
+            if isReload && isNewDocument { continue }
             let addedFolderScope = !isNewDocument && folderURL != nil && openedDocuments[documentID]?.folderURL == nil
             if let folderURL, isNewDocument || addedFolderScope {
                 retainSecurityScope(for: folderURL)
@@ -122,6 +124,8 @@ final class MainWindowController: NSWindowController {
 
             do {
                 let source = try await readMarkdown(from: url)
+                // The user may have closed this tab while the disk read was in progress.
+                if isReload && openedDocuments[documentID] == nil { continue }
                 if let existing = openedDocuments[documentID] {
                     let updated = NativeDocument(
                         documentID: documentID,
@@ -131,7 +135,7 @@ final class MainWindowController: NSWindowController {
                         folderURL: existing.folderURL ?? folderURL
                     )
                     openedDocuments[documentID] = updated
-                    upsertPendingDocument(updated)
+                    upsertPendingDocument(updated, isReload: isReload)
                 } else {
                     let document = NativeDocument(
                         documentID: documentID,
@@ -152,7 +156,6 @@ final class MainWindowController: NSWindowController {
                 }
                 presentError(error, for: url)
             }
-            loadingDocumentIDs.remove(documentID)
         }
         flushPendingDocuments()
         NSLog("Markdown Reader document batch complete; documents=\(openedDocuments.count), roots=\(assetSchemeHandler.documentRootCount), references=\(assetSchemeHandler.documentReferenceCount), scopes=\(securityScopes.count)")
@@ -178,11 +181,11 @@ final class MainWindowController: NSWindowController {
         return source
     }
 
-    private func upsertPendingDocument(_ document: NativeDocument) {
-        if let index = pendingDocuments.firstIndex(where: { $0.documentID == document.documentID }) {
-            pendingDocuments[index] = document
+    private func upsertPendingDocument(_ document: NativeDocument, isReload: Bool = false) {
+        if let index = pendingDocuments.firstIndex(where: { $0.document.documentID == document.documentID }) {
+            pendingDocuments[index] = (document, isReload)
         } else {
-            pendingDocuments.append(document)
+            pendingDocuments.append((document, isReload))
         }
     }
 
@@ -255,6 +258,7 @@ final class MainWindowController: NSWindowController {
             guard let body = message.body as? [String: Any],
                   let documentID = body["documentID"] as? String,
                   let document = openedDocuments.removeValue(forKey: documentID) else { return }
+            pendingDocuments.removeAll { $0.document.documentID == documentID }
             assetSchemeHandler.releaseDocumentRoot(document.baseURL)
             releaseSecurityScope(for: URL(fileURLWithPath: document.documentID))
             if let folderURL = document.folderURL {
@@ -270,7 +274,9 @@ final class MainWindowController: NSWindowController {
             guard let body = message.body as? [String: Any],
                   let documentID = body["documentID"] as? String,
                   let document = openedDocuments[documentID] else { return }
-            openDocuments(urls: [URL(fileURLWithPath: documentID)], folderURL: document.folderURL)
+            Task { @MainActor [weak self] in
+                await self?.loadDocuments([URL(fileURLWithPath: documentID)], folderURL: document.folderURL, isReload: true)
+            }
         case "openExternalURL":
             guard let body = message.body as? [String: Any],
                   let href = body["href"] as? String,
@@ -453,13 +459,12 @@ final class MainWindowController: NSWindowController {
         let fontSize = defaults.object(forKey: "readingFontSize") == nil
             ? 17
             : defaults.integer(forKey: "readingFontSize")
-        let storedWidth = defaults.string(forKey: "readingLineWidth")
-        let lineWidth = storedWidth == "compact" ? "compact" : "comfortable"
         let storedTheme = defaults.string(forKey: "readingTheme") ?? "system"
         let theme = ["system", "light", "dark", "sepia"].contains(storedTheme) ? storedTheme : "system"
         let storedFont = defaults.string(forKey: "readingFontFamily") ?? "reader"
         let fontFamily = ["reader", "system", "sans", "serif", "rounded"].contains(storedFont) ? storedFont : "reader"
-        let storedGutter = defaults.integer(forKey: "readingGutter")
+        let legacyGutter = defaults.string(forKey: "readingLineWidth") == "compact" ? 32 : 70
+        let storedGutter = defaults.object(forKey: "readingGutter") as? Int ?? legacyGutter
         let gutter = [32, 70, 120].contains(storedGutter) ? storedGutter : 70
         let storedSidebarWidth = defaults.object(forKey: "readingSidebarWidth") == nil
             ? 232
@@ -498,7 +503,11 @@ final class MainWindowController: NSWindowController {
 
     private func flushPendingDocuments() {
         guard webReady, !pendingDocuments.isEmpty else { return }
-        let documents = pendingDocuments.map(\.jsonObject)
+        let documents = pendingDocuments.map { pending in
+            var payload = pending.document.jsonObject
+            payload["isReload"] = pending.isReload
+            return payload
+        }
         pendingDocuments.removeAll()
 
         do {

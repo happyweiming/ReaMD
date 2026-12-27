@@ -275,9 +275,41 @@ function diagramSourceKey(source) {
   return `${hash.toString(16)}:${source.length}`;
 }
 
+function quoteFlowchartLabels(source) {
+  // Only retry plain node and edge labels. Preserve quotes, comments and shape delimiters.
+  const tokens = /%%[^\n]*|"[^"\n]*"|\[[^[\]"\n]*\]|\{[^{}"\n]*\}|\|[^|"\n]*\|/g;
+  return source.replace(tokens, (token, index) => {
+    const open = token[0];
+    if (open === '"' || open === "%" || source[index - 1] === open) return token;
+    const text = token.slice(1, -1);
+    if (!/[(){}|:;=]/.test(text)) return token;
+    if (open === "[" && (/^\(.*\)$/.test(text) || /^[/\\]|[/\\]$/.test(text))) return token;
+    return open + '"' + text + '"' + token.at(-1);
+  });
+}
+
+async function renderDiagram(source) {
+  const mermaid = window.mermaid;
+  try {
+    return await mermaid.render("diagram-" + createId(), source);
+  } catch (error) {
+    if (!/parse error|lexical error/i.test(error.message)) throw error;
+    if (!mermaid.detectType(source).startsWith("flowchart")) throw error;
+    const quoted = quoteFlowchartLabels(source);
+    if (quoted === source) throw error;
+    // Keep the first diagnostic aligned with the original source if the retry also fails.
+    try {
+      return await mermaid.render("diagram-" + createId(), quoted);
+    } catch {
+      throw error;
+    }
+  }
+}
+
 async function renderDiagrams(root, isCurrent, cache = null) {
   const diagrams = [...root.querySelectorAll("pre.mermaid")];
   if (diagrams.length === 0) {
+    cache?.fragments.clear();
     return null;
   }
 
@@ -290,9 +322,16 @@ async function renderDiagrams(root, isCurrent, cache = null) {
   }
 
   const pending = [];
+  const occurrences = new Map();
+  const usedKeys = new Set();
   for (const pre of diagrams) {
     const container = pre.closest(".diagram-block") ?? pre;
-    const sourceKey = diagramSourceKey(pre.textContent);
+    // Identical diagrams still need distinct SVG IDs for markers and styles.
+    const hash = diagramSourceKey(pre.textContent);
+    const occurrence = occurrences.get(hash) ?? 0;
+    occurrences.set(hash, occurrence + 1);
+    const sourceKey = hash + ":" + occurrence;
+    usedKeys.add(sourceKey);
     const cached = cache?.fragments.get(sourceKey);
     if (cached) {
       container.replaceChildren(cached.cloneNode(true));
@@ -300,6 +339,9 @@ async function renderDiagrams(root, isCurrent, cache = null) {
     } else {
       pending.push({ sourceKey, pre, container });
     }
+  }
+  for (const key of cache?.fragments.keys() ?? []) {
+    if (!usedKeys.has(key)) cache.fragments.delete(key);
   }
   if (pending.length === 0) {
     return null;
@@ -320,7 +362,7 @@ async function renderDiagrams(root, isCurrent, cache = null) {
     for (const { sourceKey, pre, container } of pending) {
       const source = pre.textContent;
       try {
-        const result = await window.mermaid.render(`diagram-${createId()}`, source);
+        const result = await renderDiagram(source);
         if (!isCurrent()) {
           return null;
         }
@@ -329,6 +371,7 @@ async function renderDiagrams(root, isCurrent, cache = null) {
         container.replaceChildren(fragment);
         addDiagramExpandButton(container);
       } catch (error) {
+        if (!isCurrent()) return null;
         showDiagramError(pre, "Mermaid 图表解析失败", error.message);
       }
     }

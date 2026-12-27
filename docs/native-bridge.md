@@ -12,7 +12,7 @@
 
 ### `window.mdReaderOpenDocuments(documents)`
 
-打开一组本地文档，最后一个文档成为活动标签。
+打开一组本地文档，最后一个主动打开的文档成为活动标签。重新读取后台标签只更新该标签的数据。
 
 ```js
 [
@@ -20,7 +20,8 @@
     documentID: "/Users/example/README.md",
     fileName: "README.md",
     source: "# Title",
-    baseURL: "mdreader://<document-root-id>/"
+    baseURL: "mdreader://<document-root-id>/",
+    isReload: false
   }
 ]
 ```
@@ -29,6 +30,7 @@
 - `documentID`：标准化文件路径，用于去重、激活已有标签和关闭后的资源释放。
 - `source`：已由原生层按 UTF-8 解码的文本，可能为空字符串。
 - `baseURL`：由原生层注册的资源根 URL；Web 预览时为 `null`。
+- `isReload` 为 `true` 时按文档 ID 更新内容，保留用户当前选中的标签。省略时按主动打开处理。
 - 返回：`undefined`。读取错误在调用前由原生层处理。
 
 ### 菜单函数
@@ -59,9 +61,9 @@
 
 ### `preferencesChanged`
 
-`window.webkit.messageHandlers.preferencesChanged.postMessage({ theme, fontSize, lineWidth })`
+`window.webkit.messageHandlers.preferencesChanged.postMessage({ theme, fontSize, gutter, sidebarWidth, fontFamily })`
 
-原生校验字号 15–24、主题和行宽枚举后写入 `UserDefaults`；不保存文档内容或授权书签。
+原生校验主题、字号、留白、侧栏宽度与字体预设后写入 `UserDefaults`。桥接字段 `gutter` 对应本地键 `readingGutter`，支持 32、70、120 三档。首次迁移时，旧版紧凑模式对应 32。
 
 ### `toggleZoom`
 

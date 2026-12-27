@@ -14,7 +14,7 @@ import {
   savePreferences,
 } from "./preferences.js";
 import { postNativeMessage } from "./native-bridge.js";
-import { createOutline, renderMarkdown } from "./renderer.js";
+import { createOutline, renderMarkdown, resolveHeadingLink } from "./renderer.js";
 import { samples } from "./samples.js";
 import { applySearch, invalidateSearchIndex, moveSearchResult } from "./search.js";
 
@@ -64,14 +64,13 @@ let readingFontSize = preferences.fontSize;
 let readingGutter = preferences.gutter;
 let readingFontFamily = preferences.fontFamily;
 let sidebarWidth = preferences.sidebarWidth;
+let displayedTab = null;
 let displayedHeadingId = null;
+let pinnedHeadingTop = null;
 let scrollSpyFrame = null;
 let searchTimer = null;
 let diagramPreferenceTimer = null;
-let pendingReloadDocumentID = null;
 const HEADING_ACTIVATION_OFFSET = 96;
-const HEADING_NAVIGATION_LOCK_MS = 400;
-let headingNavigationTimer = null;
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const mobileLayout = window.matchMedia("(max-width: 820px)");
 
@@ -148,6 +147,15 @@ function showToast(message) {
   }, 4200);
 }
 
+function revealActiveTab() {
+  const active = elements.tabList.querySelector(".is-active");
+  if (!active) return;
+  const strip = elements.tabList.getBoundingClientRect();
+  const tab = active.getBoundingClientRect();
+  if (tab.left < strip.left) elements.tabList.scrollLeft += tab.left - strip.left;
+  else if (tab.right > strip.right) elements.tabList.scrollLeft += tab.right - strip.right;
+}
+
 function renderTabs() {
   elements.tabList.replaceChildren();
   for (const tab of store.tabs) {
@@ -205,6 +213,7 @@ function renderTabs() {
   }
   if (store.activeTab) {
     elements.article.setAttribute("aria-labelledby", `tab-${store.activeId}`);
+    revealActiveTab();
   } else {
     elements.article.removeAttribute("aria-labelledby");
   }
@@ -266,7 +275,6 @@ function setCurrentHeading(id, options = {}) {
   if (!currentButton) {
     return;
   }
-  tab.currentHeadingId = id;
   if (displayedHeadingId !== id) {
     for (const button of elements.outline.querySelectorAll("[data-heading-id]")) {
       const isCurrent = button.dataset.headingId === id;
@@ -284,17 +292,19 @@ function setCurrentHeading(id, options = {}) {
   }
 }
 
-function updateCurrentHeadingFromScroll() {
-  if (headingNavigationTimer !== null) {
-    return;
+function headingAtViewport(headings) {
+  const reader = elements.readerScroll;
+  // Several short sections can share the same clamped scroll position at the end.
+  if (pinnedHeadingTop !== null && Math.abs(reader.scrollTop - pinnedHeadingTop) < 1) {
+    return headings.find((heading) => heading.id === displayedHeadingId);
   }
-  const tab = store.activeTab;
-  if (!tab || tab.headings.length === 0) {
-    return;
+  pinnedHeadingTop = null;
+  if (reader.scrollTop > 0 && reader.scrollHeight - reader.clientHeight - reader.scrollTop <= 1) {
+    return headings.at(-1);
   }
-  const activationTop = elements.readerScroll.getBoundingClientRect().top + HEADING_ACTIVATION_OFFSET;
-  let currentHeading = tab.headings[0];
-  for (const heading of tab.headings) {
+  const activationTop = reader.getBoundingClientRect().top + HEADING_ACTIVATION_OFFSET;
+  let currentHeading = headings[0];
+  for (const heading of headings) {
     const target = document.getElementById(heading.id);
     if (!target || !elements.article.contains(target)) {
       continue;
@@ -305,7 +315,13 @@ function updateCurrentHeadingFromScroll() {
       break;
     }
   }
-  setCurrentHeading(currentHeading.id, { scrollOutline: true });
+  return currentHeading;
+}
+
+function updateCurrentHeadingFromScroll() {
+  if (!displayedTab) return;
+  const heading = headingAtViewport(displayedTab.headings);
+  if (heading) setCurrentHeading(heading.id, { scrollOutline: true });
 }
 
 function scheduleScrollSpy() {
@@ -318,21 +334,41 @@ function scheduleScrollSpy() {
   });
 }
 
-function releaseHeadingNavigation() {
-  if (headingNavigationTimer === null) {
-    return;
+function saveReadingPosition(tab) {
+  const reader = elements.readerScroll;
+  const heading = headingAtViewport(tab.headings);
+  const target = heading && document.getElementById(heading.id);
+  const offset = target ? target.getBoundingClientRect().top - reader.getBoundingClientRect().top : 0;
+  const trackHeading = pinnedHeadingTop !== null || (reader.scrollTop > 0 && offset <= HEADING_ACTIVATION_OFFSET + 1);
+  tab.readingPosition = {
+    anchor: trackHeading ? heading?.anchor : null,
+    offset,
+    progress: reader.scrollTop / Math.max(1, reader.scrollHeight - reader.clientHeight),
+  };
+}
+
+function restoreReadingPosition(tab) {
+  const reader = elements.readerScroll;
+  const position = tab.readingPosition;
+  const heading = tab.headings.find((item) => item.anchor === position?.anchor);
+  const target = heading && document.getElementById(heading.id);
+  if (target) {
+    const offset = target.getBoundingClientRect().top - reader.getBoundingClientRect().top;
+    reader.scrollTo({ top: reader.scrollTop + offset - position.offset, behavior: "instant" });
+    pinnedHeadingTop = reader.scrollTop;
+    setCurrentHeading(heading.id, { scrollOutline: true });
+  } else {
+    const top = (position?.progress ?? 0) * (reader.scrollHeight - reader.clientHeight);
+    reader.scrollTo({ top, behavior: "instant" });
+    updateCurrentHeadingFromScroll();
   }
-  clearTimeout(headingNavigationTimer);
-  headingNavigationTimer = null;
-  updateCurrentHeadingFromScroll();
 }
 
 function navigateToHeading(id) {
   const target = document.getElementById(id);
   if (target && elements.article.contains(target)) {
-    clearTimeout(headingNavigationTimer);
-    headingNavigationTimer = setTimeout(releaseHeadingNavigation, HEADING_NAVIGATION_LOCK_MS);
     target.scrollIntoView({ block: "start", behavior: "instant" });
+    pinnedHeadingTop = elements.readerScroll.scrollTop;
     setCurrentHeading(id, { scrollOutline: true });
     closeMobileSidebar();
   }
@@ -415,9 +451,10 @@ async function renderActiveDocument() {
   postNativeMessage("documentChanged", { fileName: tab?.fileName ?? "ReaMD" });
   elements.reloadButton.disabled = !tab?.documentID;
   diagramDialog.close();
+  if (displayedTab) saveReadingPosition(displayedTab);
+  displayedTab = tab;
   displayedHeadingId = null;
-  clearTimeout(headingNavigationTimer);
-  headingNavigationTimer = null;
+  pinnedHeadingTop = null;
   if (scrollSpyFrame !== null) {
     cancelAnimationFrame(scrollSpyFrame);
     scrollSpyFrame = null;
@@ -457,7 +494,6 @@ async function renderActiveDocument() {
     }
     elements.outline.append(createOutline(headings, navigateToHeading));
     elements.headingCount.textContent = String(headings.length);
-    setCurrentHeading(tab.currentHeadingId ?? headings[0]?.id);
     rendered = true;
   } catch (error) {
     const errorMessage = document.createElement("p");
@@ -468,11 +504,14 @@ async function renderActiveDocument() {
   elements.searchInput.disabled = false;
   elements.searchInput.value = tab.search.query;
   elements.findBar.hidden = !tab.search.query;
-  elements.readerScroll.scrollTop = tab.scrollTop;
   if (!rendered) {
+    tab.headings = [];
     return;
   }
 
+  restoreReadingPosition(tab);
+  const initialTop = elements.readerScroll.scrollTop;
+  const initialHeading = displayedHeadingId;
   const errors = await enhanceDocument(elements.article, isCurrent, tab.diagramCache);
   if (!isCurrent()) {
     return;
@@ -481,8 +520,10 @@ async function renderActiveDocument() {
     showToast(errors.join("；"));
   }
   updateSearch({ scroll: false });
-  elements.readerScroll.scrollTop = tab.scrollTop;
-  updateCurrentHeadingFromScroll();
+  // Diagrams can change the page height. Respect any navigation made while they loaded.
+  if (elements.readerScroll.scrollTop === initialTop && displayedHeadingId === initialHeading) {
+    restoreReadingPosition(tab);
+  }
 }
 
 function activateDocument(id) {
@@ -499,7 +540,8 @@ function closeDocument(id) {
     postNativeMessage("documentClosed", { documentID: tab.documentID });
   }
   store.close(id);
-  renderActiveDocument();
+  if (store.activeTab === displayedTab) renderTabs();
+  else renderActiveDocument();
 }
 
 function openSample(sampleId) {
@@ -805,7 +847,8 @@ elements.article.addEventListener("click", (event) => {
     }
   } else if (href.startsWith("#")) {
     event.preventDefault();
-    navigateToHeading(decodeURIComponent(href.slice(1)));
+    const heading = resolveHeadingLink(store.activeTab.headings, href.slice(1));
+    if (heading) navigateToHeading(heading.id);
   }
 });
 
@@ -814,7 +857,6 @@ function reloadActiveDocument() {
   if (!documentID) {
     return;
   }
-  pendingReloadDocumentID = documentID;
   postNativeMessage("reloadDocument", { documentID });
 }
 
@@ -846,14 +888,8 @@ elements.fileInput.addEventListener("change", async () => {
   elements.fileInput.value = "";
 });
 
-elements.readerScroll.addEventListener("scrollend", releaseHeadingNavigation);
-
-elements.readerScroll.addEventListener("scroll", () => {
-  if (store.activeTab) {
-    store.activeTab.scrollTop = elements.readerScroll.scrollTop;
-    scheduleScrollSpy();
-  }
-});
+window.addEventListener("resize", revealActiveTab);
+elements.readerScroll.addEventListener("scroll", scheduleScrollSpy);
 
 window.addEventListener("contextmenu", (event) => {
   if (window.mdReaderNative) {
@@ -890,20 +926,25 @@ window.mdReaderOpenDocuments = (documents) => {
   if (!Array.isArray(documents)) {
     throw new TypeError("documents must be an array");
   }
+  let reloadedTab = null;
+  let openedDocument = false;
   for (const document of documents) {
     if (typeof document.fileName !== "string" || typeof document.source !== "string") {
       throw new TypeError("Invalid native document");
     }
-    store.addDocument(document.fileName, document.source, {
+    const tab = store.addDocument(document.fileName, document.source, {
       documentID: typeof document.documentID === "string" ? document.documentID : null,
       baseURL: typeof document.baseURL === "string" ? document.baseURL : null,
+      activate: !document.isReload,
     });
+    if (document.isReload) {
+      if (tab === displayedTab) reloadedTab = tab;
+    } else {
+      openedDocument = true;
+    }
   }
-  renderActiveDocument();
-  if (pendingReloadDocumentID && documents.some((document) => document.documentID === pendingReloadDocumentID)) {
-    pendingReloadDocumentID = null;
-    showToast("已重新读取当前文档");
-  }
+  if (openedDocument || reloadedTab) renderActiveDocument();
+  if (reloadedTab && reloadedTab === store.activeTab) showToast("已重新读取当前文档");
 };
 
 window.mdReaderOpenSearch = openSearch;

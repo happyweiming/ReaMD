@@ -11,7 +11,7 @@ const parser = window.markdownit({
 const defaultFence = parser.renderer.rules.fence;
 parser.renderer.rules.fence = (tokens, index, options, environment, self) => {
   const token = tokens[index];
-  if (token.info.trim().toLowerCase() === "mermaid") {
+  if (/^(?:mermaid(?:\s|$)|\{\.?mermaid(?:\s|\}))/i.test(token.info.trim())) {
     const source = parser.utils.escapeHtml(token.content);
     return `<div class="diagram-block"><pre class="mermaid">${source}</pre></div>`;
   }
@@ -50,18 +50,52 @@ function headingId(text, index) {
   return `${base || "section"}-${index + 1}`;
 }
 
+// Keep public Markdown anchors independent of the numbered DOM IDs used by the outline.
+function anchorBase(text) {
+  return text.trim().toLowerCase()
+    .replace(/[^\p{Letter}\p{Number}\p{Mark}_\s-]/gu, "")
+    .replace(/\s/g, "-");
+}
+
+function uniqueAnchor(text, counts) {
+  const base = anchorBase(text) || "section";
+  let suffix = counts.get(base) ?? 0;
+  let anchor = base;
+  while (counts.has(anchor)) {
+    suffix += 1;
+    anchor = `${base}-${suffix}`;
+  }
+  counts.set(base, suffix);
+  counts.set(anchor, 0);
+  return anchor;
+}
+
+export function resolveHeadingLink(headings, fragment) {
+  let name;
+  try {
+    name = decodeURIComponent(fragment);
+  } catch {
+    return null;
+  }
+  const anchor = anchorBase(name);
+  return headings.find((heading) => heading.anchor === anchor)
+    ?? headings.find((heading) => heading.id === name);
+}
+
 function collectHeadings(tokens, renderKey) {
   const headings = [];
+  const counts = new Map();
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];
     if (token.type !== "heading_open") {
       continue;
     }
-    const inlineToken = tokens[index + 1];
+    const text = inlineText(tokens[index + 1]);
     const heading = {
-      id: headingId(inlineText(inlineToken), headings.length),
+      id: headingId(text, headings.length),
+      anchor: uniqueAnchor(text, counts),
       level: Number(token.tag.slice(1)),
-      text: inlineText(inlineToken) || "未命名标题",
+      text: text || "未命名标题",
     };
     token.attrSet("data-heading-index", String(headings.length));
     token.attrSet("data-render-key", renderKey);

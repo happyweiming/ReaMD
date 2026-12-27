@@ -147,7 +147,15 @@ CONFIG=debug ./scripts/run-mac.command
 
 产物由 `scripts/build-mac-dmg.sh` 按 `config/version.json` 生成。也可将项目上传到 GitHub，工作流 `.github/workflows/macos-dmg.yml` 会在 macOS 构建机上编译、校验并上传 `ReaMD-macOS-arm64` 构建产物。工作流支持手动触发和 `v*` 标签；标签触发的 `Prepare ReaMD release` 只创建经过双平台构建、清单签名和校验的 Draft Release，真实升级验收后再通过 `Publish approved ReaMD release` 公开。当前为 ad-hoc 签名，未经过 Apple 公证。
 
-当前项目没有现成测试框架，首轮不额外创建测试脚手架。验证使用固定验收清单、真实浏览器 DOM/控制台/网络检查和原生构建检查；若后续引入自动化测试，必须在本节记录完整命令。
+在 macOS 项目根目录运行离线 WKWebView 回归检查，覆盖留白恢复、目录定位、文内链接、搜索、后台刷新、标签可见性和 Mermaid 预览。
+
+```bash
+mkdir -p build
+swiftc scripts/check-reader.swift native/macos/Sources/MarkdownReader/WebAssetSchemeHandler.swift -o build/check-reader
+build/check-reader web
+```
+
+生成应用后可执行 `build/check-reader build/ReaMD.app/Contents/Resources/Web` 复核实际打包的资源。
 
 ## 6. Project Structure
 
