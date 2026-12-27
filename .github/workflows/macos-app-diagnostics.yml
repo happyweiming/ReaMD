@@ -21,6 +21,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v5
 
+      - name: Check reading and diagram interactions in WKWebView
+        run: |
+          swiftc scripts/check-reader.swift native/macos/Sources/MarkdownReader/WebAssetSchemeHandler.swift -o "$RUNNER_TEMP/check-reader"
+          "$RUNNER_TEMP/check-reader" web
+
       - name: Build and launch app
         run: |
           chmod +x scripts/*.sh scripts/*.command scripts/release/*.sh

@@ -20,11 +20,8 @@ export class DocumentStore {
         existing.fileName = fileName;
         existing.source = source;
         existing.baseURL = options.baseURL ?? null;
-        existing.headings = [];
-        existing.currentHeadingId = null;
-        existing.diagramCache.key = "";
-        existing.diagramCache.fragments.clear();
-        this.activeId = existing.id;
+        // The old headings still describe the visible page until the next render.
+        if (options.activate !== false) this.activeId = existing.id;
         return existing;
       }
     }
@@ -35,8 +32,7 @@ export class DocumentStore {
       source,
       baseURL: options.baseURL ?? null,
       sampleId: options.sampleId ?? null,
-      scrollTop: 0,
-      currentHeadingId: null,
+      readingPosition: null,
       headings: [],
       search: { query: "", current: 0 },
       diagramCache: { key: "", fragments: new Map() },

@@ -124,6 +124,14 @@
       </footer>
     </div>
 
+    <template id="diagram-tools">
+      <div class="diagram-toolbar">
+        <span class="diagram-pan-hint">左右拖动查看</span>
+        <button class="diagram-fit-button" type="button">适应宽度</button>
+        <button class="diagram-expand-button" type="button" aria-label="放大 Mermaid 图表" title="双击图中任意位置放大查看">放大查看</button>
+      </div>
+    </template>
+
     <dialog id="diagram-dialog" class="diagram-dialog" aria-label="放大 Mermaid 图表">
       <div class="diagram-dialog-toolbar">
         <span class="diagram-dialog-title">Mermaid 图表</span>
@@ -131,13 +139,13 @@
           <button id="diagram-zoom-out" class="status-action" type="button" aria-label="缩小图表">−</button>
           <button id="diagram-zoom-reset" class="status-action" type="button" aria-label="恢复图表原始大小">100%</button>
           <button id="diagram-zoom-in" class="status-action" type="button" aria-label="放大图表">+</button>
-          <button id="diagram-zoom-fit" class="status-action" type="button" aria-label="图表适应窗口">适应</button>
+          <button id="diagram-zoom-fit" class="status-action" type="button">适应全图</button>
           <button id="diagram-dialog-close" class="icon-button" type="button" aria-label="关闭放大图表">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
           </button>
         </div>
       </div>
-      <div id="diagram-viewport" class="diagram-viewport" tabindex="0" aria-label="图表缩放与拖动区域">
+      <div id="diagram-viewport" class="diagram-viewport" tabindex="0" aria-label="拖动查看图表，按加减键缩放，按 0 恢复原始大小">
         <div id="diagram-canvas" class="diagram-canvas"></div>
       </div>
     </dialog>

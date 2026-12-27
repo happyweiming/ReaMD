@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.11
+
+### Changed
+
+- Mermaid flowcharts and state diagrams use the reading font size. Drag wide diagrams horizontally or choose Fit Width to see all branches. Edge labels have an opaque background for legibility.
+- Double-click a diagram to enlarge the selected area at 125%. Switch between the full diagram and the reading view, zoom with the keyboard, and press Escape to return to the same position in the document.
+
+## 0.2.10
+
+### Fixed
+
+- Restore the selected reading gutter on launch and migrate the legacy compact setting.
+- Resolve Markdown heading links including Chinese text and duplicate headings. Keep the clicked outline entry selected when several sections share the last scroll position.
+- Keep the active tab visible when the tab strip overflows. Reloads preserve the current section and offset, fall back to reading progress when the section disappears, and keep background tabs in the background.
+- Find phrases spanning inline formatting and count each phrase once, preserving markup and paragraph boundaries.
+- Recognize Mermaid fences with metadata. Retry flowchart syntax errors caused by unquoted label punctuation, preserving the original source and diagnostic on failure.
+- Reuse unchanged diagrams on reload and keep separate SVG identifiers for repeated diagrams.
+
 ## 0.2.9
 
 ### Fixed

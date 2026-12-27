@@ -11,8 +11,9 @@ export function clampGutter(value) {
 }
 
 function migrateGutter(stored) {
-  if (stored.readingGutter !== undefined && stored.readingGutter !== null) {
-    return clampGutter(stored.readingGutter);
+  const gutter = stored.gutter ?? stored.readingGutter;
+  if (gutter != null) {
+    return clampGutter(gutter);
   }
   if (stored.lineWidth === "compact") return 32;
   return GUTTER_DEFAULT;

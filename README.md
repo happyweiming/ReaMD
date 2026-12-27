@@ -11,7 +11,7 @@ ReaMD is a lightweight, read-only Markdown reader for **macOS (Apple Silicon)**.
 - Manual reload of the current file without resetting other tabs (`Cmd/Ctrl+R`)
 - Table of contents with scroll tracking
 - In-document keyword search
-- Mermaid diagram preview and zoom (flowchart, sequence, class, state, and more)
+- Mermaid diagrams with horizontal panning, double-click zoom and a full-diagram view
 - Text color and highlight rendering
 - Relative images restricted to authorized document folders
 - Light, dark, and sepia themes, adjustable reading width and font size
@@ -62,6 +62,8 @@ MIT. Third-party rendering dependencies and their licenses are listed in `web/ve
 ---
 
 ReaMD 是一个本地、只读、轻量的 Markdown 阅读器，支持 macOS（Apple Silicon）。支持多标签、目录、关键词搜索、Mermaid 图表、差异化文本、主题、字号与字体调节。
+
+Mermaid 流程图和状态图的默认字号跟随正文。宽图可以左右拖动，点「适应宽度」可查看所有分支。双击某个节点，以 125% 放大查看该区域。按 `+` 或 `-` 调整比例，点「适应全图」查看全貌，按 `Esc` 返回原来的阅读位置。
 
 Windows 支持止于 0.2.7，最后一版可在 [v0.2.7 发布页](https://github.com/happyweiming/ReaMD/releases/tag/v0.2.7) 获取，此后不再更新。
 
